@@ -1,0 +1,46 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "tipo_documento",
+      "documento",
+      "nombre",
+      "email",
+      "telefono",
+      "fecha_registro"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de usuario"
+      },
+      "tipo_documento": {
+        "enum": [
+          "CC",
+          "CE",
+          "PASAPORTE"
+        ]
+      },
+      "documento": {
+        "bsonType": "string"
+      },
+      "nombre": {
+        "bsonType": "string"
+      },
+      "email": {
+        "bsonType": "string",
+        "pattern": "^.+@.+\\..+$"
+      },
+      "telefono": {
+        "bsonType": "string"
+      },
+      "fecha_registro": {
+        "bsonType": "date"
+      }
+    }
+  }
+}

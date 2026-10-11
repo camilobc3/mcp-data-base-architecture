@@ -1,0 +1,73 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "ruta_id",
+      "tipo_usuario_id",
+      "valor",
+      "valor_integracion",
+      "vigencia_desde",
+      "vigencia_hasta",
+      "snapshots_descriptivos"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de tarifa"
+      },
+      "ruta_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Rutas._id"
+      },
+      "tipo_usuario_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Tipo_Usuario._id"
+      },
+      "valor": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "valor_integracion": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "vigencia_desde": {
+        "bsonType": "date"
+      },
+      "vigencia_hasta": {
+        "bsonType": "date"
+      },
+      "snapshots_descriptivos": {
+        "bsonType": "object",
+        "required": [
+          "nombre_ruta",
+          "nombre_tipo_usuario"
+        ],
+        "properties": {
+          "nombre_ruta": {
+            "bsonType": "string"
+          },
+          "nombre_tipo_usuario": {
+            "bsonType": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,13 +1,11 @@
 from datetime import datetime
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-
-DocumentType = Literal["CC", "CE", "PASAPORTE"]
+from .common_dto import DTOBase, DocumentType
 
 
-class UserBase(BaseModel):
+class UsuarioBase(DTOBase):
     tipo_documento: DocumentType
     documento: str
     nombre: str
@@ -16,13 +14,11 @@ class UserBase(BaseModel):
     fecha_registro: datetime
 
 
-class UserCreate(UserBase):
+class UsuarioCreate(UsuarioBase):
     id: int = Field(alias="_id")
 
-    model_config = ConfigDict(populate_by_name=True)
 
-
-class UserUpdate(BaseModel):
+class UsuarioUpdate(DTOBase):
     tipo_documento: DocumentType | None = None
     documento: str | None = None
     nombre: str | None = None
@@ -31,7 +27,8 @@ class UserUpdate(BaseModel):
     fecha_registro: datetime | None = None
 
 
-class User(UserBase):
+class UsuarioResponse(UsuarioBase):
     id: int = Field(alias="_id")
 
-    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+Usuario = UsuarioResponse

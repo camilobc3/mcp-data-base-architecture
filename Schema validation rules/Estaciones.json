@@ -1,0 +1,93 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "nombre",
+      "direccion",
+      "ubicacion",
+      "tiene_accesibilidad",
+      "estado",
+      "torniquetes"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de estación"
+      },
+      "nombre": {
+        "bsonType": "string"
+      },
+      "direccion": {
+        "bsonType": "string"
+      },
+      "ubicacion": {
+        "bsonType": "object",
+        "required": [
+          "latitud",
+          "longitud"
+        ],
+        "properties": {
+          "latitud": {
+            "bsonType": [
+              "double",
+              "decimal"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitud": {
+            "bsonType": [
+              "double",
+              "decimal"
+            ],
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
+      },
+      "tiene_accesibilidad": {
+        "bsonType": "bool"
+      },
+      "estado": {
+        "enum": [
+          "ACTIVA",
+          "INACTIVA"
+        ]
+      },
+      "torniquetes": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "torniquete_id",
+            "marca",
+            "estado"
+          ],
+          "properties": {
+            "torniquete_id": {
+              "bsonType": [
+                "int",
+                "long"
+              ],
+              "description": "Id de torniquete"
+            },
+            "marca": {
+              "bsonType": "string"
+            },
+            "estado": {
+              "enum": [
+                "OPERATIVO",
+                "DANADO",
+                "MANTENIMIENTO"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

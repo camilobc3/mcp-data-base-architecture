@@ -1,16 +1,16 @@
-from business.user_service import UserService
-from data.user_repository import UserRepository
-from models.dto.user_dto import UserCreate, UserUpdate
+from business.usuario_service import UsuarioService
+from data.usuario_repository import UsuarioRepository
+from models.dto.usuario_dto import UsuarioCreate, UsuarioUpdate
 
 from .tools import mcp
 
 
-user_service = UserService(repository=UserRepository())
+usuario_service = UsuarioService(repository=UsuarioRepository())
 
 
 @mcp.tool()
-async def create_user(
-    user_id: int,
+async def crear_usuario(
+    usuario_id: int,
     tipo_documento: str,
     documento: str,
     nombre: str,
@@ -18,10 +18,10 @@ async def create_user(
     telefono: str,
     fecha_registro: str,
 ):
-    """Create a user in the MongoDB users collection."""
+    """Crea un usuario en la colección de MongoDB."""
     try:
-        user = UserCreate(
-            _id=user_id,
+        usuario = UsuarioCreate(
+            _id=usuario_id,
             tipo_documento=tipo_documento,
             documento=documento,
             nombre=nombre,
@@ -29,33 +29,33 @@ async def create_user(
             telefono=telefono,
             fecha_registro=fecha_registro,
         )
-        return user_service.create_user(user)
+        return usuario_service.crear_usuario(usuario)
     except Exception as error:
         return {"error": str(error), "type": type(error).__name__}
 
 
 @mcp.tool()
-async def list_users():
-    """Retrieve all users stored in MongoDB."""
+async def listar_usuarios():
+    """Obtiene todos los usuarios almacenados en MongoDB."""
     try:
-        return user_service.list_users()
+        return usuario_service.listar_usuarios()
     except Exception as error:
         return {"error": str(error), "type": type(error).__name__}
 
 
 @mcp.tool()
-async def get_user(user_id: int):
-    """Retrieve a user by its identifier."""
+async def obtener_usuario(usuario_id: int):
+    """Obtiene un usuario por su identificador."""
     try:
-        user = user_service.get_user(user_id)
-        return user if user is not None else {"error": "Usuario no encontrado"}
+        usuario = usuario_service.obtener_usuario(usuario_id)
+        return usuario if usuario is not None else {"error": "Usuario no encontrado"}
     except Exception as error:
         return {"error": str(error), "type": type(error).__name__}
 
 
 @mcp.tool()
-async def update_user(
-    user_id: int,
+async def actualizar_usuario(
+    usuario_id: int,
     tipo_documento: str | None = None,
     documento: str | None = None,
     nombre: str | None = None,
@@ -63,7 +63,7 @@ async def update_user(
     telefono: str | None = None,
     fecha_registro: str | None = None,
 ):
-    """Update an existing user with the fields provided."""
+    """Actualiza un usuario con los campos proporcionados."""
     try:
         payload = {
             key: value
@@ -80,17 +80,17 @@ async def update_user(
         if not payload:
             return {"error": "No se enviaron campos para actualizar"}
 
-        updated = user_service.update_user(user_id, UserUpdate(**payload))
+        updated = usuario_service.actualizar_usuario(usuario_id, UsuarioUpdate(**payload))
         return updated if updated is not None else {"error": "Usuario no encontrado"}
     except Exception as error:
         return {"error": str(error), "type": type(error).__name__}
 
 
 @mcp.tool()
-async def delete_user(user_id: int):
-    """Delete a user by its identifier."""
+async def eliminar_usuario(usuario_id: int):
+    """Elimina un usuario por su identificador."""
     try:
-        if not user_service.delete_user(user_id):
+        if not usuario_service.eliminar_usuario(usuario_id):
             return {"error": "Usuario no encontrado"}
         return {"deleted": True}
     except Exception as error:
@@ -98,9 +98,9 @@ async def delete_user(user_id: int):
 
 
 @mcp.tool()
-async def query_users(query: str):
-    """Execute a JSON MongoDB filter against the users collection."""
+async def consultar_usuarios(query: str):
+    """Ejecuta un filtro JSON de MongoDB sobre la colección de usuarios."""
     try:
-        return user_service.query_users(query)
+        return usuario_service.consultar_usuarios(query)
     except Exception as error:
         return {"error": str(error), "type": type(error).__name__}

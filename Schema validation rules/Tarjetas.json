@@ -1,0 +1,50 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "usuario_id",
+      "saldo",
+      "fecha_emision",
+      "fecha_vencimiento",
+      "estado"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de tarjeta"
+      },
+      "usuario_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Usuarios._id"
+      },
+      "saldo": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "fecha_emision": {
+        "bsonType": "date"
+      },
+      "fecha_vencimiento": {
+        "bsonType": "date"
+      },
+      "estado": {
+        "enum": [
+          "ACTIVA",
+          "INACTIVA",
+          "BLOQUEADA",
+          "VENCIDA"
+        ]
+      }
+    }
+  }
+}

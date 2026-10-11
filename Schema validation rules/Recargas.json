@@ -1,0 +1,81 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "tarjeta_id",
+      "vendedor_id",
+      "codigo_tarjeta",
+      "fecha_hora",
+      "monto",
+      "forma_pago",
+      "estacion"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de recarga"
+      },
+      "tarjeta_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Tarjetas._id"
+      },
+      "vendedor_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Vendedores.vendedor_id"
+      },
+      "codigo_tarjeta": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Código de la tarjeta (Tarjetas._id)"
+      },
+      "fecha_hora": {
+        "bsonType": "date"
+      },
+      "monto": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "forma_pago": {
+        "enum": [
+          "EFECTIVO",
+          "TARJETA",
+          "TRANSFERENCIA"
+        ]
+      },
+      "estacion": {
+        "bsonType": "object",
+        "required": [
+          "estacion_id",
+          "nombre"
+        ],
+        "properties": {
+          "estacion_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "description": "Referencia a Estaciones._id"
+          },
+          "nombre": {
+            "bsonType": "string"
+          }
+        }
+      }
+    }
+  }
+}

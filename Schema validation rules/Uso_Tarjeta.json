@@ -1,0 +1,73 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "tarjeta_id",
+      "fecha_hora",
+      "monto_descontado",
+      "saldo_resultante",
+      "torniquete"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de uso"
+      },
+      "tarjeta_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Tarjetas._id"
+      },
+      "fecha_hora": {
+        "bsonType": "date"
+      },
+      "monto_descontado": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "saldo_resultante": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "torniquete": {
+        "bsonType": "object",
+        "required": [
+          "torniquete_id",
+          "estacion_id",
+          "nombre_estacion"
+        ],
+        "properties": {
+          "torniquete_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "description": "Id de torniquete"
+          },
+          "estacion_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "description": "Referencia a Estaciones._id"
+          },
+          "nombre_estacion": {
+            "bsonType": "string"
+          }
+        }
+      }
+    }
+  }
+}

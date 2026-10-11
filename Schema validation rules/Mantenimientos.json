@@ -1,0 +1,108 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "vehiculo_id",
+      "mecanico_id",
+      "fecha",
+      "tipo_mantenimiento",
+      "descripcion",
+      "costo_total",
+      "estado",
+      "proximo_mantenimiento",
+      "repuestos"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de mantenimiento"
+      },
+      "vehiculo_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Vehiculos._id"
+      },
+      "mecanico_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Mecanicos.mecanico_id"
+      },
+      "fecha": {
+        "bsonType": "date"
+      },
+      "tipo_mantenimiento": {
+        "enum": [
+          "PREVENTIVO",
+          "CORRECTIVO"
+        ]
+      },
+      "descripcion": {
+        "bsonType": "string"
+      },
+      "costo_total": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "estado": {
+        "enum": [
+          "PROGRAMADO",
+          "EN_PROCESO",
+          "COMPLETADO",
+          "CANCELADO"
+        ]
+      },
+      "proximo_mantenimiento": {
+        "bsonType": "date"
+      },
+      "repuestos": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "repuesto_id",
+            "nombre",
+            "cantidad",
+            "costo_unitario"
+          ],
+          "properties": {
+            "repuesto_id": {
+              "bsonType": [
+                "int",
+                "long"
+              ],
+              "description": "Id de repuesto"
+            },
+            "nombre": {
+              "bsonType": "string"
+            },
+            "cantidad": {
+              "bsonType": [
+                "int",
+                "long"
+              ],
+              "minimum": 1
+            },
+            "costo_unitario": {
+              "bsonType": [
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

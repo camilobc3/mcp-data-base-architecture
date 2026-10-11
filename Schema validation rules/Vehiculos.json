@@ -1,0 +1,95 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "modelo",
+      "marca",
+      "a_fabricacion",
+      "capacidad_max",
+      "estado",
+      "tipo_vehiculo",
+      "detalles_especificos"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de vehículo"
+      },
+      "modelo": {
+        "bsonType": "string"
+      },
+      "marca": {
+        "bsonType": "string"
+      },
+      "a_fabricacion": {
+        "bsonType": [
+          "int",
+          "long"
+        ]
+      },
+      "capacidad_max": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "minimum": 1
+      },
+      "estado": {
+        "enum": [
+          "OPERATIVO",
+          "MANTENIMIENTO",
+          "FUERA_DE_SERVICIO"
+        ]
+      },
+      "tipo_vehiculo": {
+        "enum": [
+          "BUS",
+          "METRO",
+          "CABLE_AEREO"
+        ]
+      },
+      "detalles_especificos": {
+        "bsonType": "object",
+        "required": [],
+        "properties": {
+          "placa": {
+            "bsonType": "string"
+          },
+          "combustible": {
+            "bsonType": "string"
+          },
+          "numero_vagones": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "capacidad_vagon": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "numero_cabina": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "peso_max_kg": {
+            "bsonType": [
+              "double",
+              "decimal",
+              "int",
+              "long"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

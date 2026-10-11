@@ -1,0 +1,134 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "nombre",
+      "modalidad",
+      "descripcion",
+      "estado",
+      "distancia_km",
+      "horarios",
+      "trayectos"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de ruta"
+      },
+      "nombre": {
+        "bsonType": "string"
+      },
+      "modalidad": {
+        "bsonType": "string"
+      },
+      "descripcion": {
+        "bsonType": "string"
+      },
+      "estado": {
+        "enum": [
+          "ACTIVA",
+          "INACTIVA"
+        ]
+      },
+      "distancia_km": {
+        "bsonType": [
+          "double",
+          "decimal"
+        ],
+        "minimum": 0
+      },
+      "horarios": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "horario_id",
+            "tipo_dia",
+            "primer_servicio",
+            "ultimo_servicio",
+            "hora_pico_inicio",
+            "hora_pico_fin"
+          ],
+          "properties": {
+            "horario_id": {
+              "bsonType": [
+                "int",
+                "long"
+              ],
+              "description": "Id de horario"
+            },
+            "tipo_dia": {
+              "enum": [
+                "HABIL",
+                "SABADO",
+                "FESTIVO"
+              ]
+            },
+            "primer_servicio": {
+              "bsonType": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "ultimo_servicio": {
+              "bsonType": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "hora_pico_inicio": {
+              "bsonType": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "hora_pico_fin": {
+              "bsonType": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            }
+          }
+        }
+      },
+      "trayectos": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "orden",
+            "estacion_id",
+            "nombre_estacion",
+            "distancia_cumulada",
+            "es_terminal"
+          ],
+          "properties": {
+            "orden": {
+              "bsonType": [
+                "int",
+                "long"
+              ]
+            },
+            "estacion_id": {
+              "bsonType": [
+                "int",
+                "long"
+              ],
+              "description": "Referencia a Estaciones._id"
+            },
+            "nombre_estacion": {
+              "bsonType": "string"
+            },
+            "distancia_cumulada": {
+              "bsonType": [
+                "double",
+                "decimal",
+                "int"
+              ],
+              "minimum": 0
+            },
+            "es_terminal": {
+              "bsonType": "bool"
+            }
+          }
+        }
+      }
+    }
+  }
+}

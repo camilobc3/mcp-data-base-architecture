@@ -3,7 +3,7 @@ from datetime import datetime
 
 
 @dataclass
-class UserEntity:
+class UsuarioEntity:
     _id: int
     tipo_documento: str
     documento: str

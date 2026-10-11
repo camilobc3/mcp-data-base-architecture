@@ -1,0 +1,85 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "conductor_id",
+      "fecha_hora_inicio",
+      "fecha_hora_fin",
+      "tipo_turno",
+      "vehiculo",
+      "ruta"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Id único de turno"
+      },
+      "conductor_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ],
+        "description": "Referencia a Conductores._id"
+      },
+      "fecha_hora_inicio": {
+        "bsonType": "date"
+      },
+      "fecha_hora_fin": {
+        "bsonType": "date"
+      },
+      "tipo_turno": {
+        "enum": [
+          "MAÑANA",
+          "TARDE",
+          "NOCHE"
+        ]
+      },
+      "vehiculo": {
+        "bsonType": "object",
+        "required": [
+          "vehiculo_id",
+          "placa_o_identificador",
+          "tipo_vehiculo"
+        ],
+        "properties": {
+          "vehiculo_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "description": "Referencia a Vehiculos._id"
+          },
+          "placa_o_identificador": {
+            "bsonType": "string"
+          },
+          "tipo_vehiculo": {
+            "bsonType": "string"
+          }
+        }
+      },
+      "ruta": {
+        "bsonType": "object",
+        "required": [
+          "ruta_id",
+          "nombre_ruta"
+        ],
+        "properties": {
+          "ruta_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ],
+            "description": "Referencia a Rutas._id"
+          },
+          "nombre_ruta": {
+            "bsonType": "string"
+          }
+        }
+      }
+    }
+  }
+}

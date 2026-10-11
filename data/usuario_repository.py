@@ -6,8 +6,8 @@ from pymongo import MongoClient
 from .mongo_repository import MongoRepository
 
 
-class UserRepository(MongoRepository):
-    """User repository implemented exclusively with MongoDB."""
+class UsuarioRepository(MongoRepository):
+    """Repositorio de usuarios implementado exclusivamente con MongoDB."""
 
     def __init__(
         self,
@@ -16,7 +16,7 @@ class UserRepository(MongoRepository):
         client: MongoClient[Any] | None = None,
     ) -> None:
         super().__init__(
-            collection_name=os.getenv("MONGO_USERS_COLLECTION", "users"),
+            collection_name=os.getenv("MONGO_USUARIOS_COLLECTION", "usuarios"),
             database_name=database_name,
             mongo_uri=mongo_uri,
             client=client,
