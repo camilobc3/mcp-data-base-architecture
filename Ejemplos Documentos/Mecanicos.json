@@ -1,0 +1,9 @@
+{
+  "_id": 88,
+  "nombre": "Juan Arango",
+  "especialidad": "Frenos y Neumática",
+  "tipo_documento": "CC",
+  "documento": "1056781234",
+  "email": "juan.arango@email.com",
+  "telefono": "3001238765"
+}

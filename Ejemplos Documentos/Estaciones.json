@@ -1,0 +1,23 @@
+{
+  "_id": 26,
+  "nombre": "Estación Central",
+  "direccion": "Calle 26 # 13-45",
+  "ubicacion": {
+    "latitud": 4.6158,
+    "longitud": -74.0698
+  },
+  "tiene_accesibilidad": true,
+  "estado": "ACTIVA",
+  "torniquetes": [
+    {
+      "torniquete_id": 1,
+      "marca": "Scheidt & Bachmann",
+      "estado": "OPERATIVO"
+    },
+    {
+      "torniquete_id": 2,
+      "marca": "Scheidt & Bachmann",
+      "estado": "OPERATIVO"
+    }
+  ]
+}

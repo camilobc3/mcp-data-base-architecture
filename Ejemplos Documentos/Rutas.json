@@ -1,0 +1,43 @@
+{
+  "_id": 10,
+  "nombre": "Ruta A10 - Troncal Caracas",
+  "modalidad": "EXPRESO",
+  "descripcion": "Ruta expresa desde Portal Norte hasta Estación Central",
+  "estado": "ACTIVA",
+  "distancia_km": 18.50,
+  "horarios": [
+    {
+      "horario_id": 1,
+      "tipo_dia": "HABIL",
+      "primer_servicio": "04:30",
+      "ultimo_servicio": "23:00",
+      "hora_pico_inicio": "06:00",
+      "hora_pico_fin": "08:30"
+    }
+  ],
+  "trayectos": [
+    {
+      "orden": 1,
+      "estacion_id": 26,
+      "nombre_estacion": "Estación Central",
+      "distancia_cumulada": 0.0,
+      "es_terminal": true
+    }
+  ],
+  "tarifas": [
+    {
+      "tipo_usuario": "ESTUDIANTE_UNIVERSITARIO",
+      "valor": 1475.00,
+      "valor_integracion": 0.00,
+      "vigencia_desde": { "$date": "2026-01-01T00:00:00Z" },
+      "vigencia_hasta": { "$date": "2026-12-31T23:59:59Z" }
+    },
+    {
+      "tipo_usuario": "GENERAL",
+      "valor": 2950.00,
+      "valor_integracion": 200.00,
+      "vigencia_desde": { "$date": "2026-01-01T00:00:00Z" },
+      "vigencia_hasta": { "$date": "2026-12-31T23:59:59Z" }
+    }
+  ]
+}

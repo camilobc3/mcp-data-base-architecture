@@ -1,0 +1,20 @@
+{
+  "_id": 3001,
+  "fechahorainicio": { "$date": "2026-03-15T05:00:00Z" },
+  "fechahorafin": { "$date": "2026-03-15T13:00:00Z" },
+  "tipo": "MAÑANA",
+  "conductor": {
+    "conductor_id": 501,
+    "nombre": "Roberto Gómez",
+    "licencia": "C2-9981"
+  },
+  "vehiculo": {
+    "vehiculo_id": 101,
+    "placa_o_identificador": "BUS-204",
+    "tipo_vehiculo": "BUS"
+  },
+  "ruta": {
+    "ruta_id": 10,
+    "nombre_ruta": "Ruta A10 - Troncal Caracas"
+  }
+}

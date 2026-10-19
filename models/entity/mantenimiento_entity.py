@@ -1,19 +1,20 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+
+from models.entity.resumenes.mecanico_resumen import MecanicoResumen
+from models.entity.resumenes.repuesto_resumen import RepuestoResumen
+from models.entity.resumenes.vehiculo_resumen import VehiculoResumen
 
 
 @dataclass
 class MantenimientoEntity:
     _id: int
-    mecanico_id: int
-    vehiculo_id: int
-    vehiculo: dict[str, Any]
-    mecanico: dict[str, Any]
+    vehiculo: VehiculoResumen
+    mecanico: MecanicoResumen
     fecha: datetime
     tipo_mantenimiento: str
     descripcion: str
     costo_total: float
     estado: str
     proximo_mantenimiento: datetime
-    repuestos: list[dict[str, Any]]
+    repuestos: list[RepuestoResumen]

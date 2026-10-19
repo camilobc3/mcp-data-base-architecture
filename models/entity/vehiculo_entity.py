@@ -1,5 +1,8 @@
 from dataclasses import dataclass
-from typing import Any
+
+from models.entity.resumenes.bus_resumen import BusResumen
+from models.entity.resumenes.cable_resumen import CableResumen
+from models.entity.resumenes.metro_resumen import MetroResumen
 
 
 @dataclass
@@ -11,4 +14,4 @@ class VehiculoEntity:
     capacidad_max: int
     estado: str
     tipo_vehiculo: str
-    detalles_especificos: dict[str, Any]
+    detalles_especificos: BusResumen | CableResumen | MetroResumen

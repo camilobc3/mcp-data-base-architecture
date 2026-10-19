@@ -14,7 +14,7 @@ class UsuarioMapper:
         return UsuarioEntity(**data)
 
     @staticmethod
-    def to_dto(usuario: UsuarioEntity | Mapping[str, Any]) -> Usuario:
+    def to_response_dto(usuario: UsuarioEntity | Mapping[str, Any]) -> Usuario:
         data = dict(usuario) if isinstance(usuario, Mapping) else {
             "_id": usuario._id,
             "tipo_documento": usuario.tipo_documento,
@@ -25,3 +25,5 @@ class UsuarioMapper:
             "fecha_registro": usuario.fecha_registro,
         }
         return Usuario.model_validate(data)
+
+    to_dto = to_response_dto

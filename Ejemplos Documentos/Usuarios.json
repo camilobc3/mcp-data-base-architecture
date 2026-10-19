@@ -1,0 +1,9 @@
+{
+  "_id": 1001,
+  "tipo_documento": "CC",
+  "documento": "1098765432",
+  "nombre": "Carlos Pérez",
+  "email": "carlos.perez@email.com",
+  "telefono": "3001234567",
+  "fecha_registro": { "$date": "2026-01-15T08:00:00Z" }
+}

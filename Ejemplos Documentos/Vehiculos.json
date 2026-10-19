@@ -1,0 +1,41 @@
+[
+  {
+    "_id": 101,
+    "modelo": "Gran Viale",
+    "marca": "Marcopolo",
+    "a_fabricacion": 2021,
+    "capacidad_max": 160,
+    "estado": "OPERATIVO",
+    "tipo_vehiculo": "BUS",
+    "detalles_especificos": {
+      "placa": "BUS-204",
+      "combustible": "GNC (Gas Natural)"
+    }
+  },
+  {
+    "_id": 202,
+    "modelo": "Metropolis",
+    "marca": "Alstom",
+    "a_fabricacion": 2023,
+    "capacidad_max": 1200,
+    "estado": "OPERATIVO",
+    "tipo_vehiculo": "METRO",
+    "detalles_especificos": {
+      "numero_vagones": 6,
+      "capacidad_vagon": 200
+    }
+  },
+  {
+    "_id": 303,
+    "modelo": "10-MGD",
+    "marca": "Doppelmayr",
+    "a_fabricacion": 2022,
+    "capacidad_max": 10,
+    "estado": "OPERATIVO",
+    "tipo_vehiculo": "CABLE_AEREO",
+    "detalles_especificos": {
+      "numero_cabina": 42,
+      "peso_max_kg": 800.00
+    }
+  }
+]

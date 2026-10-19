@@ -1,0 +1,33 @@
+{
+  "_id": 2026001,
+  "vehiculo": {
+    "vehiculo_id": 101,
+    "placa_o_identificador": "BUS-204",
+    "tipo_vehiculo": "BUS"
+  },
+  "mecanico": {
+    "mecanico_id": 88,
+    "nombre": "Juan Arango",
+    "especialidad": "Frenos y Neumática"
+  },
+  "fecha": { "$date": "2026-02-10T08:30:00Z" },
+  "tipo_mantenimiento": "PREVENTIVO",
+  "descripcion": "Cambio de aceite, filtros y revisión del sistema de frenos",
+  "costo_total": 450000.00,
+  "estado": "COMPLETADO",
+  "proximo_mantenimiento": { "$date": "2026-05-10T00:00:00Z" },
+  "repuestos": [
+    {
+      "repuesto_id": 101,
+      "nombre": "Pastillas de freno cerámicas",
+      "cantidad": 4,
+      "costo_unitario": 80000.00
+    },
+    {
+      "repuesto_id": 102,
+      "nombre": "Líquido de frenos DOT 4",
+      "cantidad": 2,
+      "costo_unitario": 20000.00
+    }
+  ]
+}

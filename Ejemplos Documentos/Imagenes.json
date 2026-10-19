@@ -1,0 +1,40 @@
+[
+	{
+		"_id": 20001,
+		"codigo_imagen": "IMG-MNT-501",
+		"titulo": "Evidencia de Desgaste en Pastilla de Freno - Bus 101",
+		"descripcion": "Fotografía tomada durante la revisión técnica preventiva mostrando grietas y desgaste excesivo en las pastillas de freno delanteras del vehículo 101.",
+		"url_storage": "https://cdn.transmasivo.gov.co/mantenimientos/mant_501_frenos.jpg",
+		"mime_type": "image/jpeg",
+		"etiquetas": ["mantenimiento", "frenos", "desgaste", "bus"],
+		"embedding_imagen": [0.104, -0.052, 0.881, -0.231, 0.012],
+		"embedding_texto": [0.098, -0.048, 0.850, -0.210, 0.005],
+		"modelo_embedding": "clip-vit-base-patch32",
+		"fecha_ingesta": { "$date": "2024-03-10T09:15:00Z" },
+		"metadata": {
+			"estacion_id": null,
+			"mantenimiento_id": 501,
+			"resolucion": "1920x1080",
+			"tamanio_kb": 620
+		}
+	},
+	{
+		"_id": 20002,
+		"codigo_imagen": "IMG-EST-30",
+		"titulo": "Zona de Torniquetes y Acceso Peatonal - Estación Calle 26",
+		"descripcion": "Vista frontal del módulo de torniquetes de entrada y señalización de accesibilidad en la Estación Calle 26.",
+		"url_storage": "https://cdn.transmasivo.gov.co/estaciones/est_30_acceso.jpg",
+		"mime_type": "image/jpeg",
+		"etiquetas": ["estacion", "torniquetes", "acceso", "infraestructura"],
+		"embedding_imagen": [0.045, 0.112, -0.450, 0.120, 0.780],
+		"embedding_texto": [0.040, 0.105, -0.420, 0.115, 0.750],
+		"modelo_embedding": "clip-vit-base-patch32",
+		"fecha_ingesta": { "$date": "2024-03-14T11:00:00Z" },
+		"metadata": {
+			"estacion_id": 30,
+			"mantenimiento_id": null,
+			"resolucion": "1920x1080",
+			"tamanio_kb": 480
+		}
+	}
+]

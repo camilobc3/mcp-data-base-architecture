@@ -2,7 +2,7 @@ from business.usuario_service import UsuarioService
 from data.usuario_repository import UsuarioRepository
 from models.dto.usuario_dto import UsuarioCreate, UsuarioUpdate
 
-from .tools import mcp
+from .orchestrator import mcp
 
 
 usuario_service = UsuarioService(repository=UsuarioRepository())

@@ -1,0 +1,15 @@
+{
+  "_id": 40001,
+  "consulta_id": 30001,
+  "estrategia_chunking": "fixed",
+  "metricas": {
+    "faithfulness": 0.92,
+    "answer_relevancy": 0.88,
+    "context_recall": 0.85
+  },
+  "avg_text_score": 0.892,
+  "avg_image_score": 0.845,
+  "score_global": 0.877,
+  "modelo_eval": "ragas-v0.1",
+  "fecha": { "$date": "2024-03-20T14:35:00Z" }
+}

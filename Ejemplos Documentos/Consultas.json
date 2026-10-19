@@ -1,0 +1,45 @@
+{
+  "_id": 30001,
+  "tipo_consulta": "MULTIMODAL_TEXTO_IMAGEN",
+  "texto_pregunta": "¿Qué procedimiento debo seguir si falla el freno de un bus y cómo se ve una pastilla desgastada?",
+  "imagen_origen": null,
+  "fecha": { "$date": "2024-03-20T14:30:00Z" },
+  "filtros": {
+    "tipo_vehiculo": "BUS"
+  },
+  "caso_prueba": {
+    "codigo": "CP-005",
+    "ground_truth": "Se debe revisar el sistema neumático cada 10,000 km y reemplazar pastillas si presentan desgaste o grietas."
+  },
+  "ejecuciones": [
+    {
+      "estrategia_chunking": "fixed",
+      "top_k_text": 3,
+      "top_k_images": 2,
+      "respuesta_generada": "Según el manual técnico, para el sistema de frenos se deben inspeccionar las mangueras de aire y pastillas cerámicas cada 10,000 km. En las imágenes registradas se observa el desgaste irregular de la pieza.",
+      "resultados": [
+        {
+          "tipo_resultado": "TEXTO",
+          "ranking": 1,
+          "score_similitud": 0.892,
+          "chunk_ref": {
+            "documento_id": 10001,
+            "doc_id": 101,
+            "codigo_doc": "DOC-MAN-001"
+          },
+          "texto_chunk": "El sistema de frenos neumáticos del vehículo requiere una inspección obligatoria cada 10,000 km..."
+        },
+        {
+          "tipo_resultado": "IMAGEN",
+          "ranking": 1,
+          "score_similitud": 0.845,
+          "imagen_ref": {
+            "imagen_id": 20001,
+            "codigo_imagen": "IMG-MNT-501"
+          },
+          "descripcion": "Fotografía tomada durante la revisión técnica preventiva mostrando grietas y desgaste excesivo en las pastillas..."
+        }
+      ]
+    }
+  ]
+}

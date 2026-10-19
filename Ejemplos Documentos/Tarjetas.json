@@ -1,0 +1,12 @@
+{
+  "_id": 99882211,
+  "usuario": {
+    "usuario_id": 1001,
+    "nombre": "Carlos Pérez"
+  },
+  "tipo_usuario": "GENERAL",
+  "saldo": 15500.00,
+  "fecha_emision": { "$date": "2026-01-16T10:00:00Z" },
+  "fecha_vencimiento": { "$date": "2027-01-16T10:00:00Z" },
+  "estado": "ACTIVA"
+}

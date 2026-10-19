@@ -6,8 +6,6 @@ from typing import List, Optional, Dict, Any, Sequence
 
 import httpx
 
-from data.repository_interface import StudentRepositoryInterface
-from data.student_repository_sqlite import StudentRepositorySQLite
 from models.entity.student_entity import StudentEntity
 from models.dto.student_dto import Student as StudentDTO, StudentCreate, StudentUpdate
 

@@ -1,0 +1,15 @@
+{
+  "_id": 1002938,
+  "tarjeta": {
+    "tarjeta_id": 99882211,
+    "tipo_usuario": "GENERAL"
+  },
+  "fecha_hora": { "$date": "2024-03-15T07:14:22Z" },
+  "monto_descontado": 2950.00,
+  "saldo_resultante": 12050.00,
+  "torniquete": {
+    "torniquete_id": 1,
+    "estacion_id": 26,
+    "nombre_estacion": "Estación Calle 26"
+  }
+}

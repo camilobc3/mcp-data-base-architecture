@@ -3,7 +3,7 @@ from typing import Any
 from data.usuario_repository import UsuarioRepository
 from models.dto.usuario_dto import Usuario, UsuarioCreate, UsuarioUpdate
 from models.mapper.usuario_mapper import UsuarioMapper
-
+ 
 
 class UsuarioService:
     """Servicio de negocio para usuarios almacenados en MongoDB."""
@@ -12,10 +12,8 @@ class UsuarioService:
         self.repository = repository or UsuarioRepository()
 
     def crear_usuario(self, usuario_dto: UsuarioCreate) -> Usuario:
-        existing = self.repository.findById(usuario_dto.id)
-        if existing is not None:
+        if self.repository.findById(usuario_dto.id) is not None:
             raise ValueError(f"El usuario con id {usuario_dto.id} ya existe")
-
         usuario = UsuarioMapper.to_entity(usuario_dto)
         saved = self.repository.save({
             "_id": usuario._id,
@@ -42,7 +40,6 @@ class UsuarioService:
         current = self.repository.findById(usuario_id)
         if current is None:
             return None
-
         changes = update.model_dump(exclude_unset=True, exclude_none=True)
         updated: dict[str, Any] = {**current, **changes, "_id": usuario_id}
         validated = Usuario.model_validate(updated)

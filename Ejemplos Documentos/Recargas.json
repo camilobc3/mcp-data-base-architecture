@@ -1,0 +1,18 @@
+{
+  "_id": 882091,
+  "tarjeta": {
+    "tarjeta_id": 99882211,
+    "tipo_usuario": "GENERAL"
+  },
+  "vendedor": {
+    "vendedor_id": 701,
+    "nombre": "Ana Martínez"
+  },
+  "fecha_hora": { "$date": "2026-02-15T14:22:10Z" },
+  "monto": 20000.00,
+  "forma_pago": "EFECTIVO",
+  "estacion": {
+    "estacion_id": 26,
+    "nombre": "Estación Central"
+  }
+}
