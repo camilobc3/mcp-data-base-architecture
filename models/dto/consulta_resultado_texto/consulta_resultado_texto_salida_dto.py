@@ -1,0 +1,12 @@
+from typing import Literal
+
+from models.dto.common_dto import DTOBase
+from models.dto.consulta_chunk_ref.consulta_chunk_ref_salida_dto import ConsultaChunkRefSalidaDTO
+
+
+class ConsultaResultadoTextoSalidaDTO(DTOBase):
+    tipo_resultado: Literal["TEXTO"]
+    ranking: int
+    score_similitud: float
+    chunk_ref: ConsultaChunkRefSalidaDTO
+    texto_chunk: str
