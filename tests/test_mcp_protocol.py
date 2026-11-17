@@ -1,0 +1,263 @@
+import asyncio
+import importlib
+import inspect
+import threading
+import unittest
+from unittest.mock import MagicMock, patch
+
+from fastmcp import Client
+
+from business.usuario_service import UsuarioService
+from test_mcp_controllers import CONTROLLERS, output_example, tool_arguments
+from test_services import memory_repository
+
+
+class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch("data.mongo_repository.MongoClient", return_value=MagicMock()):
+            cls.orchestrator = importlib.import_module("presentation.mcp.orchestrator")
+            cls.modules = {
+                folder: importlib.import_module(f"presentation.mcp.controllers.{folder}_controller")
+                for folder in CONTROLLERS
+            }
+
+    async def asyncSetUp(self):
+        self.tools = await self.orchestrator.mcp.list_tools()
+        self.client = await self.enterAsyncContext(Client(self.orchestrator.mcp))
+
+    def controller_tools(self):
+        for tool in self.tools:
+            folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
+            yield folder, self.modules[folder], tool
+
+    def wire_arguments(self, folder, tool):
+        return {
+            name: value.model_dump(mode="json") if name == "dto" else value
+            for name, value in tool_arguments(folder, tool.fn).items()
+        }
+
+    async def test_discovery_preserves_all_61_typed_tools_and_annotations(self):
+        tools = await self.client.list_tools()
+        self.assertEqual(len(tools), 61)
+        self.assertEqual({tool.name for tool in tools}, {tool.name for tool in self.tools})
+        for tool in tools:
+            with self.subTest(tool=tool.name):
+                self.assertIsNotNone(tool.outputSchema)
+                self.assertIs(tool.annotations.readOnlyHint,
+                              tool.name.startswith(("listar_", "obtener_", "consultar_")))
+                if tool.annotations.readOnlyHint:
+                    self.assertIn(tool.annotations.destructiveHint, (None, False))
+                else:
+                    self.assertIs(tool.annotations.destructiveHint,
+                                  tool.name.startswith(("actualizar_", "eliminar_")))
+
+    async def test_successful_outputs_are_structured_and_typed(self):
+        for folder, module, tool in self.controller_tools():
+            with self.subTest(tool=tool.name):
+                service = MagicMock(spec=[tool.name])
+                output = output_example(folder)
+                if tool.name.startswith("eliminar_"):
+                    value, expected = True, {"deleted": True}
+                elif tool.name.startswith(("listar_", "consultar_")):
+                    value = [output]
+                    expected = {"result": [output.model_dump(mode="json", by_alias=True)]}
+                else:
+                    value = output
+                    expected = output.model_dump(mode="json", by_alias=True)
+                getattr(service, tool.name).return_value = value
+                with patch.object(module, f"{folder}_service", service):
+                    result = await self.client.call_tool(
+                        tool.name, self.wire_arguments(folder, tool), raise_on_error=False
+                    )
+                self.assertFalse(result.is_error)
+                self.assertEqual(result.structured_content, expected)
+                getattr(service, tool.name).assert_called_once()
+
+    async def test_empty_lists_have_an_explicit_structured_result(self):
+        for folder, module, tool in self.controller_tools():
+            if not tool.name.startswith(("listar_", "consultar_")):
+                continue
+            with self.subTest(tool=tool.name):
+                service = MagicMock(spec=[tool.name])
+                getattr(service, tool.name).return_value = []
+                arguments = {"query": "{}"} if tool.name == "consultar_usuarios" else {}
+                with patch.object(module, f"{folder}_service", service):
+                    result = await self.client.call_tool(tool.name, arguments)
+                self.assertFalse(result.is_error)
+                self.assertEqual(result.structured_content, {"result": []})
+                getattr(service, tool.name).assert_called_once_with(
+                    *(("{}",) if arguments else ()), limit=100, offset=0
+                )
+
+    async def test_service_failures_are_protocol_errors_without_sensitive_details(self):
+        sensitive = "mongodb://admin:secret@private-host/database"
+        for folder, module, tool in self.controller_tools():
+            for error in (ValueError("controlled failure"), RuntimeError(sensitive), RuntimeError()):
+                with self.subTest(tool=tool.name, error=repr(error)):
+                    service = MagicMock(spec=[tool.name])
+                    getattr(service, tool.name).side_effect = error
+                    with patch.object(module, f"{folder}_service", service), patch(
+                        "presentation.mcp.errors.logger"
+                    ):
+                        result = await self.client.call_tool(
+                            tool.name, self.wire_arguments(folder, tool), raise_on_error=False
+                        )
+                    self.assertTrue(result.is_error)
+                    text = " ".join(getattr(content, "text", "") for content in result.content)
+                    self.assertTrue(text.strip())
+                    if isinstance(error, ValueError):
+                        self.assertIn("controlled failure", text)
+                    else:
+                        self.assertNotIn(sensitive, text)
+                        self.assertNotIn("secret", text)
+                    getattr(service, tool.name).assert_called_once()
+
+    async def test_missing_required_dto_fields_are_rejected_before_the_service(self):
+        for folder, module, tool in self.controller_tools():
+            if not tool.name.startswith(("crear_", "actualizar_")):
+                continue
+            dto = inspect.signature(tool.fn).parameters["dto"].annotation
+            for field, definition in dto.model_fields.items():
+                if not definition.is_required():
+                    continue
+                with self.subTest(tool=tool.name, missing=field):
+                    arguments = self.wire_arguments(folder, tool)
+                    arguments["dto"].pop(field)
+                    service = MagicMock(spec=[tool.name])
+                    with patch.object(module, f"{folder}_service", service):
+                        result = await self.client.call_tool(
+                            tool.name, arguments, raise_on_error=False
+                        )
+                    self.assertTrue(result.is_error)
+                    getattr(service, tool.name).assert_not_called()
+
+    async def test_missing_resources_are_protocol_errors(self):
+        for folder, module, tool in self.controller_tools():
+            if not tool.name.startswith(("obtener_", "actualizar_", "eliminar_")):
+                continue
+            with self.subTest(tool=tool.name):
+                service = MagicMock(spec=[tool.name])
+                getattr(service, tool.name).return_value = (
+                    False if tool.name.startswith("eliminar_") else None
+                )
+                with patch.object(module, f"{folder}_service", service):
+                    result = await self.client.call_tool(
+                        tool.name, self.wire_arguments(folder, tool), raise_on_error=False
+                    )
+                self.assertTrue(result.is_error)
+                self.assertTrue(any(getattr(content, "text", "").strip()
+                                    for content in result.content))
+                getattr(service, tool.name).assert_called_once()
+
+    async def test_all_get_ids_reject_booleans_and_values_outside_signed_bson_int64(self):
+        for folder, module, tool in self.controller_tools():
+            if not tool.name.startswith("obtener_"):
+                continue
+            parameter = next(iter(inspect.signature(tool.fn).parameters))
+            for invalid in (True, False, -(2**63) - 1, 2**63):
+                with self.subTest(tool=tool.name, invalid=invalid):
+                    service = MagicMock(spec=[tool.name])
+                    with patch.object(module, f"{folder}_service", service):
+                        result = await self.client.call_tool(
+                            tool.name, {parameter: invalid}, raise_on_error=False
+                        )
+                    self.assertTrue(result.is_error)
+                    getattr(service, tool.name).assert_not_called()
+
+    async def test_all_get_ids_accept_both_signed_bson_int64_boundaries(self):
+        for folder, module, tool in self.controller_tools():
+            if not tool.name.startswith("obtener_"):
+                continue
+            parameter = next(iter(inspect.signature(tool.fn).parameters))
+            for boundary in (-(2**63), 2**63 - 1):
+                with self.subTest(tool=tool.name, boundary=boundary):
+                    service = MagicMock(spec=[tool.name])
+                    getattr(service, tool.name).return_value = output_example(folder)
+                    with patch.object(module, f"{folder}_service", service):
+                        result = await self.client.call_tool(
+                            tool.name, {parameter: boundary}, raise_on_error=False
+                        )
+                    self.assertFalse(result.is_error)
+                    getattr(service, tool.name).assert_called_once_with(boundary)
+
+    async def test_sync_service_runs_in_a_worker_without_blocking_the_event_loop(self):
+        entered = threading.Event()
+        release = threading.Event()
+        finished = threading.Event()
+        ticked = asyncio.Event()
+
+        def blocking_service(limit, offset):
+            entered.set()
+            try:
+                # A watchdog also lets a broken, event-loop-blocking implementation exit.
+                release.wait(timeout=3)
+                return []
+            finally:
+                finished.set()
+
+        async def ticker():
+            while not entered.is_set():
+                await asyncio.sleep(0.005)
+            for _ in range(5):
+                await asyncio.sleep(0.01)
+            if not finished.is_set():
+                ticked.set()
+
+        service = MagicMock(spec=["listar_usuarios"])
+        service.listar_usuarios.side_effect = blocking_service
+        with patch.object(self.modules["usuario"], "usuario_service", service):
+            ticking = asyncio.create_task(ticker())
+            calling = asyncio.create_task(self.client.call_tool("listar_usuarios", {}))
+            try:
+                await asyncio.wait_for(ticked.wait(), timeout=2)
+                self.assertTrue(entered.is_set())
+                self.assertFalse(finished.is_set())
+                self.assertFalse(calling.done())
+            finally:
+                release.set()
+                ticking.cancel()
+                await asyncio.gather(ticking, return_exceptions=True)
+                result = await asyncio.wait_for(calling, timeout=5)
+        self.assertFalse(result.is_error)
+        self.assertEqual(result.structured_content, {"result": []})
+        service.listar_usuarios.assert_called_once_with(limit=100, offset=0)
+
+    async def test_usuario_crud_reaches_real_service_and_mapper_with_memory_persistence(self):
+        repository = memory_repository("usuario")
+        counter = MagicMock(spec=["obtenerSiguienteId"])
+        counter.obtenerSiguienteId.return_value = 900001
+        service = UsuarioService(repository=repository, contador_service=counter)
+        create_tool = next(tool for tool in self.tools if tool.name == "crear_usuario")
+        arguments = self.wire_arguments("usuario", create_tool)
+        with patch.object(self.modules["usuario"], "usuario_service", service):
+            created = await self.client.call_tool("crear_usuario", arguments)
+            self.assertEqual(created.structured_content["_id"], 900001)
+            counter.obtenerSiguienteId.assert_called_once_with(repository.collection.name)
+            counter.reset_mock()
+            found = await self.client.call_tool("obtener_usuario", {"usuario_id": 900001})
+            self.assertEqual(found.structured_content, created.structured_content)
+            listed = await self.client.call_tool("listar_usuarios", {"limit": 1, "offset": 0})
+            self.assertEqual(listed.structured_content, {"result": [created.structured_content]})
+            arguments["dto"]["nombre"] = "Prueba MCP"
+            updated = await self.client.call_tool(
+                "actualizar_usuario", {"usuario_id": 900001, **arguments}
+            )
+            self.assertEqual(updated.structured_content["_id"], 900001)
+            self.assertEqual(updated.structured_content["nombre"], "Prueba MCP")
+            queried = await self.client.call_tool(
+                "consultar_usuarios", {"query": '{"nombre": "Prueba MCP"}'}
+            )
+            self.assertEqual(queried.structured_content, {"result": [updated.structured_content]})
+            deleted = await self.client.call_tool("eliminar_usuario", {"usuario_id": 900001})
+            self.assertEqual(deleted.structured_content, {"deleted": True})
+            absent = await self.client.call_tool(
+                "obtener_usuario", {"usuario_id": 900001}, raise_on_error=False
+            )
+            self.assertTrue(absent.is_error)
+            self.assertEqual(repository.findAll(), [])
+            counter.obtenerSiguienteId.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

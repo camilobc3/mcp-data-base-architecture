@@ -15,8 +15,7 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de conductor"
+        ]
       },
       "nombre": {
         "bsonType": "string"
@@ -25,22 +24,18 @@
         "bsonType": "string"
       },
       "tipo_documento": {
-        "enum": [
-          "CC",
-          "CE",
-          "PASAPORTE"
-        ]
+        "bsonType": "string"
       },
       "documento": {
         "bsonType": "string"
       },
       "email": {
-        "bsonType": "string",
-        "pattern": "^.+@.+\\..+$"
+        "bsonType": "string"
       },
       "telefono": {
         "bsonType": "string"
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

@@ -3,7 +3,8 @@
     "bsonType": "object",
     "required": [
       "_id",
-      "usuario_id",
+      "usuario",
+      "tipo_usuario",
       "saldo",
       "fecha_emision",
       "fecha_vencimiento",
@@ -14,22 +15,36 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de tarjeta"
+        ]
       },
-      "usuario_id": {
-        "bsonType": [
-          "int",
-          "long"
+      "usuario": {
+        "bsonType": "object",
+        "required": [
+          "usuario_id",
+          "nombre"
         ],
-        "description": "Referencia a Usuarios._id"
+        "properties": {
+          "usuario_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "nombre": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "tipo_usuario": {
+        "bsonType": "string"
       },
       "saldo": {
         "bsonType": [
           "double",
-          "decimal"
-        ],
-        "minimum": 0
+          "int",
+          "long"
+        ]
       },
       "fecha_emision": {
         "bsonType": "date"
@@ -38,13 +53,9 @@
         "bsonType": "date"
       },
       "estado": {
-        "enum": [
-          "ACTIVA",
-          "INACTIVA",
-          "BLOQUEADA",
-          "VENCIDA"
-        ]
+        "bsonType": "string"
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

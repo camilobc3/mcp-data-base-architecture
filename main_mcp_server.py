@@ -1,16 +1,21 @@
 import os
+import logging
 from dotenv import load_dotenv
-from presentation.mcp.orchestrator import mcp
 
 load_dotenv()
 
-PORT = int(os.getenv("MCP_PORT", 9000))
+from presentation.mcp.orchestrator import mcp
 
-print("=" * 40)
-print("Starting MCP Server...")
-print(f"MCP_PORT loaded: {PORT}")
-print("Transport: SSE")
-print("=" * 40)
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    port = int(os.getenv("MCP_PORT", 9000))
+    print("=" * 40)
+    print("Starting MCP Server...")
+    print(f"MCP_PORT loaded: {port}")
+    print(f"Transport: Streamable HTTP; endpoint: http://localhost:{port}/mcp")
+    print("=" * 40)
+    mcp.run(transport="http", host="0.0.0.0", port=port)
 
-#mcp.run(transport="sse", port=PORT)
-mcp.run(transport="http", host="0.0.0.0", port=PORT)
+
+if __name__ == "__main__":
+    main()

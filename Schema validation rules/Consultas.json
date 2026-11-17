@@ -1,0 +1,223 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "tipo_consulta",
+      "texto_pregunta",
+      "imagen_origen",
+      "fecha",
+      "filtros",
+      "caso_prueba",
+      "ejecuciones"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ]
+      },
+      "tipo_consulta": {
+        "bsonType": "string"
+      },
+      "texto_pregunta": {
+        "bsonType": "string"
+      },
+      "imagen_origen": {
+        "bsonType": [
+          "string",
+          "null"
+        ]
+      },
+      "fecha": {
+        "bsonType": "date"
+      },
+      "filtros": {
+        "bsonType": "object",
+        "required": [
+          "tipo_vehiculo"
+        ],
+        "properties": {
+          "tipo_vehiculo": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "caso_prueba": {
+        "bsonType": "object",
+        "required": [
+          "codigo",
+          "ground_truth"
+        ],
+        "properties": {
+          "codigo": {
+            "bsonType": "string"
+          },
+          "ground_truth": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ejecuciones": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "estrategia_chunking",
+            "top_k_text",
+            "top_k_images",
+            "respuesta_generada",
+            "resultados"
+          ],
+          "properties": {
+            "estrategia_chunking": {
+              "bsonType": "string"
+            },
+            "top_k_text": {
+              "bsonType": [
+                "int",
+                "long"
+              ]
+            },
+            "top_k_images": {
+              "bsonType": [
+                "int",
+                "long"
+              ]
+            },
+            "respuesta_generada": {
+              "bsonType": "string"
+            },
+            "resultados": {
+              "bsonType": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "bsonType": "object",
+                    "required": [
+                      "tipo_resultado",
+                      "ranking",
+                      "score_similitud",
+                      "chunk_ref",
+                      "texto_chunk"
+                    ],
+                    "properties": {
+                      "tipo_resultado": {
+                        "bsonType": "string",
+                        "enum": [
+                          "TEXTO"
+                        ]
+                      },
+                      "ranking": {
+                        "bsonType": [
+                          "int",
+                          "long"
+                        ]
+                      },
+                      "score_similitud": {
+                        "bsonType": [
+                          "double",
+                          "int",
+                          "long"
+                        ]
+                      },
+                      "chunk_ref": {
+                        "bsonType": "object",
+                        "required": [
+                          "documento_id",
+                          "doc_id",
+                          "codigo_doc"
+                        ],
+                        "properties": {
+                          "documento_id": {
+                            "bsonType": [
+                              "int",
+                              "long"
+                            ]
+                          },
+                          "doc_id": {
+                            "bsonType": [
+                              "int",
+                              "long"
+                            ]
+                          },
+                          "codigo_doc": {
+                            "bsonType": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "texto_chunk": {
+                        "bsonType": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "bsonType": "object",
+                    "required": [
+                      "tipo_resultado",
+                      "ranking",
+                      "score_similitud",
+                      "imagen_ref",
+                      "descripcion"
+                    ],
+                    "properties": {
+                      "tipo_resultado": {
+                        "bsonType": "string",
+                        "enum": [
+                          "IMAGEN"
+                        ]
+                      },
+                      "ranking": {
+                        "bsonType": [
+                          "int",
+                          "long"
+                        ]
+                      },
+                      "score_similitud": {
+                        "bsonType": [
+                          "double",
+                          "int",
+                          "long"
+                        ]
+                      },
+                      "imagen_ref": {
+                        "bsonType": "object",
+                        "required": [
+                          "imagen_id",
+                          "codigo_imagen"
+                        ],
+                        "properties": {
+                          "imagen_id": {
+                            "bsonType": [
+                              "int",
+                              "long"
+                            ]
+                          },
+                          "codigo_imagen": {
+                            "bsonType": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "descripcion": {
+                        "bsonType": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  }
+}

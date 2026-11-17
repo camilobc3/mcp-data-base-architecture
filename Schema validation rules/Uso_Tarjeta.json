@@ -3,7 +3,7 @@
     "bsonType": "object",
     "required": [
       "_id",
-      "tarjeta_id",
+      "tarjeta",
       "fecha_hora",
       "monto_descontado",
       "saldo_resultante",
@@ -14,15 +14,26 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de uso"
+        ]
       },
-      "tarjeta_id": {
-        "bsonType": [
-          "int",
-          "long"
+      "tarjeta": {
+        "bsonType": "object",
+        "required": [
+          "tarjeta_id",
+          "tipo_usuario"
         ],
-        "description": "Referencia a Tarjetas._id"
+        "properties": {
+          "tarjeta_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "tipo_usuario": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "fecha_hora": {
         "bsonType": "date"
@@ -30,16 +41,16 @@
       "monto_descontado": {
         "bsonType": [
           "double",
-          "decimal"
-        ],
-        "minimum": 0
+          "int",
+          "long"
+        ]
       },
       "saldo_resultante": {
         "bsonType": [
           "double",
-          "decimal"
-        ],
-        "minimum": 0
+          "int",
+          "long"
+        ]
       },
       "torniquete": {
         "bsonType": "object",
@@ -53,21 +64,21 @@
             "bsonType": [
               "int",
               "long"
-            ],
-            "description": "Id de torniquete"
+            ]
           },
           "estacion_id": {
             "bsonType": [
               "int",
               "long"
-            ],
-            "description": "Referencia a Estaciones._id"
+            ]
           },
           "nombre_estacion": {
             "bsonType": "string"
           }
-        }
+        },
+        "additionalProperties": false
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

@@ -3,8 +3,8 @@
     "bsonType": "object",
     "required": [
       "_id",
-      "vehiculo_id",
-      "mecanico_id",
+      "vehiculo",
+      "mecanico",
       "fecha",
       "tipo_mantenimiento",
       "descripcion",
@@ -18,31 +18,59 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de mantenimiento"
+        ]
       },
-      "vehiculo_id": {
-        "bsonType": [
-          "int",
-          "long"
+      "vehiculo": {
+        "bsonType": "object",
+        "required": [
+          "vehiculo_id",
+          "placa_o_identificador",
+          "tipo_vehiculo"
         ],
-        "description": "Referencia a Vehiculos._id"
+        "properties": {
+          "vehiculo_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "placa_o_identificador": {
+            "bsonType": "string"
+          },
+          "tipo_vehiculo": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
       },
-      "mecanico_id": {
-        "bsonType": [
-          "int",
-          "long"
+      "mecanico": {
+        "bsonType": "object",
+        "required": [
+          "mecanico_id",
+          "nombre",
+          "especialidad"
         ],
-        "description": "Referencia a Mecanicos.mecanico_id"
+        "properties": {
+          "mecanico_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "nombre": {
+            "bsonType": "string"
+          },
+          "especialidad": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "fecha": {
         "bsonType": "date"
       },
       "tipo_mantenimiento": {
-        "enum": [
-          "PREVENTIVO",
-          "CORRECTIVO"
-        ]
+        "bsonType": "string"
       },
       "descripcion": {
         "bsonType": "string"
@@ -50,17 +78,12 @@
       "costo_total": {
         "bsonType": [
           "double",
-          "decimal"
-        ],
-        "minimum": 0
+          "int",
+          "long"
+        ]
       },
       "estado": {
-        "enum": [
-          "PROGRAMADO",
-          "EN_PROCESO",
-          "COMPLETADO",
-          "CANCELADO"
-        ]
+        "bsonType": "string"
       },
       "proximo_mantenimiento": {
         "bsonType": "date"
@@ -80,8 +103,7 @@
               "bsonType": [
                 "int",
                 "long"
-              ],
-              "description": "Id de repuesto"
+              ]
             },
             "nombre": {
               "bsonType": "string"
@@ -90,19 +112,20 @@
               "bsonType": [
                 "int",
                 "long"
-              ],
-              "minimum": 1
+              ]
             },
             "costo_unitario": {
               "bsonType": [
                 "double",
-                "decimal"
-              ],
-              "minimum": 0
+                "int",
+                "long"
+              ]
             }
-          }
+          },
+          "additionalProperties": false
         }
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

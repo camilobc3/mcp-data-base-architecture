@@ -3,10 +3,10 @@
     "bsonType": "object",
     "required": [
       "_id",
-      "conductor_id",
-      "fecha_hora_inicio",
-      "fecha_hora_fin",
-      "tipo_turno",
+      "fechahorainicio",
+      "fechahorafin",
+      "tipo",
+      "conductor",
       "vehiculo",
       "ruta"
     ],
@@ -15,28 +15,39 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de turno"
-      },
-      "conductor_id": {
-        "bsonType": [
-          "int",
-          "long"
-        ],
-        "description": "Referencia a Conductores._id"
-      },
-      "fecha_hora_inicio": {
-        "bsonType": "date"
-      },
-      "fecha_hora_fin": {
-        "bsonType": "date"
-      },
-      "tipo_turno": {
-        "enum": [
-          "MAÑANA",
-          "TARDE",
-          "NOCHE"
         ]
+      },
+      "fechahorainicio": {
+        "bsonType": "date"
+      },
+      "fechahorafin": {
+        "bsonType": "date"
+      },
+      "tipo": {
+        "bsonType": "string"
+      },
+      "conductor": {
+        "bsonType": "object",
+        "required": [
+          "conductor_id",
+          "nombre",
+          "licencia"
+        ],
+        "properties": {
+          "conductor_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "nombre": {
+            "bsonType": "string"
+          },
+          "licencia": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "vehiculo": {
         "bsonType": "object",
@@ -50,8 +61,7 @@
             "bsonType": [
               "int",
               "long"
-            ],
-            "description": "Referencia a Vehiculos._id"
+            ]
           },
           "placa_o_identificador": {
             "bsonType": "string"
@@ -59,7 +69,8 @@
           "tipo_vehiculo": {
             "bsonType": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ruta": {
         "bsonType": "object",
@@ -72,14 +83,15 @@
             "bsonType": [
               "int",
               "long"
-            ],
-            "description": "Referencia a Rutas._id"
+            ]
           },
           "nombre_ruta": {
             "bsonType": "string"
           }
-        }
+        },
+        "additionalProperties": false
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

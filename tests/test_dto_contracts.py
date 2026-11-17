@@ -116,6 +116,8 @@ class DTOContractsTest(unittest.TestCase):
             for index, document in enumerate(documents):
                 with self.subTest(document=name, index=index):
                     document.pop("_id")
+                    if folder == "uso_tarjeta":
+                        document["estacion_id"] = document["torniquete"]["estacion_id"]
                     for reference in references.get(folder, ()):
                         snapshot = document.pop(reference)
                         document[f"{reference}_id"] = snapshot[f"{reference}_id"]

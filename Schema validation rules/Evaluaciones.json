@@ -1,0 +1,93 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "consulta_id",
+      "estrategia_chunking",
+      "metricas",
+      "avg_text_score",
+      "avg_image_score",
+      "score_global",
+      "modelo_eval",
+      "fecha"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ]
+      },
+      "consulta_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ]
+      },
+      "estrategia_chunking": {
+        "bsonType": "string"
+      },
+      "metricas": {
+        "bsonType": "object",
+        "required": [
+          "faithfulness",
+          "answer_relevancy",
+          "context_recall"
+        ],
+        "properties": {
+          "faithfulness": {
+            "bsonType": [
+              "double",
+              "int",
+              "long"
+            ]
+          },
+          "answer_relevancy": {
+            "bsonType": [
+              "double",
+              "int",
+              "long"
+            ]
+          },
+          "context_recall": {
+            "bsonType": [
+              "double",
+              "int",
+              "long"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "avg_text_score": {
+        "bsonType": [
+          "double",
+          "int",
+          "long"
+        ]
+      },
+      "avg_image_score": {
+        "bsonType": [
+          "double",
+          "int",
+          "long"
+        ]
+      },
+      "score_global": {
+        "bsonType": [
+          "double",
+          "int",
+          "long"
+        ]
+      },
+      "modelo_eval": {
+        "bsonType": "string"
+      },
+      "fecha": {
+        "bsonType": "date"
+      }
+    },
+    "additionalProperties": false
+  }
+}

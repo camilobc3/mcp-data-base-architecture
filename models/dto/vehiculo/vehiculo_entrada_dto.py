@@ -5,6 +5,7 @@ from models.dto.metro.metro_entrada_dto import MetroEntradaDTO
 
 
 class VehiculoEntradaDTO(DTOBase):
+    placa_o_identificador: str
     modelo: str
     marca: str
     a_fabricacion: int

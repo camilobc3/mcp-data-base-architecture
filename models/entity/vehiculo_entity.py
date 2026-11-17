@@ -8,6 +8,7 @@ from models.entity.resumenes.metro_resumen import MetroResumen
 @dataclass
 class VehiculoEntity:
     _id: int
+    placa_o_identificador: str
     modelo: str
     marca: str
     a_fabricacion: int

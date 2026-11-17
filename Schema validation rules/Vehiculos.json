@@ -3,6 +3,7 @@
     "bsonType": "object",
     "required": [
       "_id",
+      "placa_o_identificador",
       "modelo",
       "marca",
       "a_fabricacion",
@@ -16,8 +17,10 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de vehículo"
+        ]
+      },
+      "placa_o_identificador": {
+        "bsonType": "string"
       },
       "modelo": {
         "bsonType": "string"
@@ -35,61 +38,108 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "minimum": 1
+        ]
       },
       "estado": {
-        "enum": [
-          "OPERATIVO",
-          "MANTENIMIENTO",
-          "FUERA_DE_SERVICIO"
-        ]
+        "bsonType": "string"
       },
       "tipo_vehiculo": {
-        "enum": [
-          "BUS",
-          "METRO",
-          "CABLE_AEREO"
-        ]
+        "bsonType": "string"
       },
       "detalles_especificos": {
-        "bsonType": "object",
-        "required": [],
+        "bsonType": "object"
+      }
+    },
+    "additionalProperties": false,
+    "oneOf": [
+      {
         "properties": {
-          "placa": {
-            "bsonType": "string"
-          },
-          "combustible": {
-            "bsonType": "string"
-          },
-          "numero_vagones": {
-            "bsonType": [
-              "int",
-              "long"
+          "tipo_vehiculo": {
+            "enum": [
+              "BUS"
             ]
           },
-          "capacidad_vagon": {
-            "bsonType": [
-              "int",
-              "long"
+          "detalles_especificos": {
+            "bsonType": "object",
+            "required": [
+              "placa",
+              "combustible"
+            ],
+            "properties": {
+              "placa": {
+                "bsonType": "string"
+              },
+              "combustible": {
+                "bsonType": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "tipo_vehiculo": {
+            "enum": [
+              "METRO"
             ]
           },
-          "numero_cabina": {
-            "bsonType": [
-              "int",
-              "long"
+          "detalles_especificos": {
+            "bsonType": "object",
+            "required": [
+              "numero_vagones",
+              "capacidad_vagon"
+            ],
+            "properties": {
+              "numero_vagones": {
+                "bsonType": [
+                  "int",
+                  "long"
+                ]
+              },
+              "capacidad_vagon": {
+                "bsonType": [
+                  "int",
+                  "long"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "tipo_vehiculo": {
+            "enum": [
+              "CABLE_AEREO"
             ]
           },
-          "peso_max_kg": {
-            "bsonType": [
-              "double",
-              "decimal",
-              "int",
-              "long"
-            ]
+          "detalles_especificos": {
+            "bsonType": "object",
+            "required": [
+              "numero_cabina",
+              "peso_max_kg"
+            ],
+            "properties": {
+              "numero_cabina": {
+                "bsonType": [
+                  "int",
+                  "long"
+                ]
+              },
+              "peso_max_kg": {
+                "bsonType": [
+                  "double",
+                  "int",
+                  "long"
+                ]
+              }
+            },
+            "additionalProperties": false
           }
         }
       }
-    }
+    ]
   }
 }

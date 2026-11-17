@@ -9,3 +9,4 @@ class UsoTarjetaEntradaDTO(DTOBase):
     monto_descontado: float
     saldo_resultante: float
     torniquete_id: int
+    estacion_id: int

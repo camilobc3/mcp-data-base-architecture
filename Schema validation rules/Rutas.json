@@ -9,15 +9,15 @@
       "estado",
       "distancia_km",
       "horarios",
-      "trayectos"
+      "trayectos",
+      "tarifas"
     ],
     "properties": {
       "_id": {
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de ruta"
+        ]
       },
       "nombre": {
         "bsonType": "string"
@@ -29,17 +29,14 @@
         "bsonType": "string"
       },
       "estado": {
-        "enum": [
-          "ACTIVA",
-          "INACTIVA"
-        ]
+        "bsonType": "string"
       },
       "distancia_km": {
         "bsonType": [
           "double",
-          "decimal"
-        ],
-        "minimum": 0
+          "int",
+          "long"
+        ]
       },
       "horarios": {
         "bsonType": "array",
@@ -58,33 +55,25 @@
               "bsonType": [
                 "int",
                 "long"
-              ],
-              "description": "Id de horario"
-            },
-            "tipo_dia": {
-              "enum": [
-                "HABIL",
-                "SABADO",
-                "FESTIVO"
               ]
             },
+            "tipo_dia": {
+              "bsonType": "string"
+            },
             "primer_servicio": {
-              "bsonType": "string",
-              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              "bsonType": "string"
             },
             "ultimo_servicio": {
-              "bsonType": "string",
-              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              "bsonType": "string"
             },
             "hora_pico_inicio": {
-              "bsonType": "string",
-              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              "bsonType": "string"
             },
             "hora_pico_fin": {
-              "bsonType": "string",
-              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              "bsonType": "string"
             }
-          }
+          },
+          "additionalProperties": false
         }
       },
       "trayectos": {
@@ -109,8 +98,7 @@
               "bsonType": [
                 "int",
                 "long"
-              ],
-              "description": "Referencia a Estaciones._id"
+              ]
             },
             "nombre_estacion": {
               "bsonType": "string"
@@ -118,17 +106,57 @@
             "distancia_cumulada": {
               "bsonType": [
                 "double",
-                "decimal",
-                "int"
-              ],
-              "minimum": 0
+                "int",
+                "long"
+              ]
             },
             "es_terminal": {
               "bsonType": "bool"
             }
-          }
+          },
+          "additionalProperties": false
+        }
+      },
+      "tarifas": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "tipo_usuario",
+            "valor",
+            "valor_integracion",
+            "vigencia_desde",
+            "vigencia_hasta"
+          ],
+          "properties": {
+            "tipo_usuario": {
+              "bsonType": "string"
+            },
+            "valor": {
+              "bsonType": [
+                "double",
+                "int",
+                "long"
+              ]
+            },
+            "valor_integracion": {
+              "bsonType": [
+                "double",
+                "int",
+                "long"
+              ]
+            },
+            "vigencia_desde": {
+              "bsonType": "date"
+            },
+            "vigencia_hasta": {
+              "bsonType": "date"
+            }
+          },
+          "additionalProperties": false
         }
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

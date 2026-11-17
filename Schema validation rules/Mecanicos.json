@@ -2,7 +2,7 @@
   "$jsonSchema": {
     "bsonType": "object",
     "required": [
-      "mecanico_id",
+      "_id",
       "nombre",
       "especialidad",
       "tipo_documento",
@@ -11,12 +11,11 @@
       "telefono"
     ],
     "properties": {
-      "mecanico_id": {
+      "_id": {
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de mecánico"
+        ]
       },
       "nombre": {
         "bsonType": "string"
@@ -25,22 +24,18 @@
         "bsonType": "string"
       },
       "tipo_documento": {
-        "enum": [
-          "CC",
-          "CE",
-          "PASAPORTE"
-        ]
+        "bsonType": "string"
       },
       "documento": {
         "bsonType": "string"
       },
       "email": {
-        "bsonType": "string",
-        "pattern": "^.+@.+\\..+$"
+        "bsonType": "string"
       },
       "telefono": {
         "bsonType": "string"
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

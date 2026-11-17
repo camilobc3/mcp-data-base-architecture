@@ -15,15 +15,10 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de usuario"
+        ]
       },
       "tipo_documento": {
-        "enum": [
-          "CC",
-          "CE",
-          "PASAPORTE"
-        ]
+        "bsonType": "string"
       },
       "documento": {
         "bsonType": "string"
@@ -32,8 +27,7 @@
         "bsonType": "string"
       },
       "email": {
-        "bsonType": "string",
-        "pattern": "^.+@.+\\..+$"
+        "bsonType": "string"
       },
       "telefono": {
         "bsonType": "string"
@@ -41,6 +35,7 @@
       "fecha_registro": {
         "bsonType": "date"
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

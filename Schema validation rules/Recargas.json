@@ -3,9 +3,8 @@
     "bsonType": "object",
     "required": [
       "_id",
-      "tarjeta_id",
-      "vendedor_id",
-      "codigo_tarjeta",
+      "tarjeta",
+      "vendedor",
       "fecha_hora",
       "monto",
       "forma_pago",
@@ -16,29 +15,45 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de recarga"
+        ]
       },
-      "tarjeta_id": {
-        "bsonType": [
-          "int",
-          "long"
+      "tarjeta": {
+        "bsonType": "object",
+        "required": [
+          "tarjeta_id",
+          "tipo_usuario"
         ],
-        "description": "Referencia a Tarjetas._id"
+        "properties": {
+          "tarjeta_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "tipo_usuario": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
       },
-      "vendedor_id": {
-        "bsonType": [
-          "int",
-          "long"
+      "vendedor": {
+        "bsonType": "object",
+        "required": [
+          "vendedor_id",
+          "nombre"
         ],
-        "description": "Referencia a Vendedores.vendedor_id"
-      },
-      "codigo_tarjeta": {
-        "bsonType": [
-          "int",
-          "long"
-        ],
-        "description": "Código de la tarjeta (Tarjetas._id)"
+        "properties": {
+          "vendedor_id": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          },
+          "nombre": {
+            "bsonType": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "fecha_hora": {
         "bsonType": "date"
@@ -46,16 +61,12 @@
       "monto": {
         "bsonType": [
           "double",
-          "decimal"
-        ],
-        "minimum": 0
+          "int",
+          "long"
+        ]
       },
       "forma_pago": {
-        "enum": [
-          "EFECTIVO",
-          "TARJETA",
-          "TRANSFERENCIA"
-        ]
+        "bsonType": "string"
       },
       "estacion": {
         "bsonType": "object",
@@ -68,14 +79,15 @@
             "bsonType": [
               "int",
               "long"
-            ],
-            "description": "Referencia a Estaciones._id"
+            ]
           },
           "nombre": {
             "bsonType": "string"
           }
-        }
+        },
+        "additionalProperties": false
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

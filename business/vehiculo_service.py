@@ -1,45 +1,70 @@
-from typing import Any
+from business._service_utils import contador_para
+from business.contador_service import ContadorService
+from data.entity_document import from_document, to_document
 from data.vehiculo_repository import VehiculoRepository
-from models.dto.vehiculo_dto import Vehiculo, VehiculoCreate, VehiculoUpdate
-from models.mapper.vehiculo_mapper import VehiculoMapper
+from models.dto.bus.bus_entrada_dto import BusEntradaDTO
+from models.dto.cable.cable_entrada_dto import CableEntradaDTO
+from models.dto.metro.metro_entrada_dto import MetroEntradaDTO
+from models.dto.vehiculo.vehiculo_entrada_dto import VehiculoEntradaDTO
+from models.dto.vehiculo.vehiculo_salida_dto import VehiculoSalidaDTO
+from models.dto.vehiculo.vehiculo_update_dto import VehiculoUpdateDTO
+from models.entity.vehiculo_entity import VehiculoEntity
+from models.mappers.vehiculo.vehiculo_mapper import VehiculoMapper
 
 
 class VehiculoService:
-    def __init__(self, repository: VehiculoRepository | None = None) -> None:
-        self.repository = repository or VehiculoRepository()
+    def __init__(
+        self,
+        repository: VehiculoRepository | None = None,
+        contador_service: ContadorService | None = None,
+    ) -> None:
+        self.repository = repository if repository is not None else VehiculoRepository()
+        self.contador_service = (
+            contador_service if contador_service is not None else contador_para(self.repository)
+        )
 
-    def crear_vehiculo(self, dto: VehiculoCreate) -> Vehiculo:
-        if self.repository.findById(dto.id) is not None:
-            raise ValueError(f"El vehículo con id {dto.id} ya existe")
-        vehiculo = VehiculoMapper.to_entity(dto)
-        saved = self.repository.save({
-            "_id": vehiculo._id,
-            "modelo": vehiculo.modelo,
-            "marca": vehiculo.marca,
-            "a_fabricacion": vehiculo.a_fabricacion,
-            "capacidad_max": vehiculo.capacidad_max,
-            "estado": vehiculo.estado,
-            "tipo_vehiculo": vehiculo.tipo_vehiculo,
-            "detalles_especificos": vehiculo.detalles_especificos,
-        })
-        return VehiculoMapper.to_response_dto(saved)
+    @staticmethod
+    def _validar_detalles(dto: VehiculoEntradaDTO) -> None:
+        tipo_detalles = {
+            "BUS": BusEntradaDTO,
+            "METRO": MetroEntradaDTO,
+            "CABLE_AEREO": CableEntradaDTO,
+        }.get(dto.tipo_vehiculo)
+        if tipo_detalles is None or not isinstance(dto.detalles_especificos, tipo_detalles):
+            raise ValueError("Los detalles especificos no corresponden al tipo de vehiculo")
 
-    def listar_vehiculos(self) -> list[Vehiculo]:
-        return [VehiculoMapper.to_response_dto(item) for item in self.repository.findAll()]
+    def crear_vehiculo(self, dto: VehiculoEntradaDTO) -> VehiculoSalidaDTO:
+        self._validar_detalles(dto)
+        entity_id = self.contador_service.obtenerSiguienteId(self.repository.collection.name)
+        vehiculo = VehiculoMapper.toEntity(dto, entity_id=entity_id)
+        saved = self.repository.create(to_document(vehiculo))
+        return VehiculoMapper.toResponseDTO(from_document(VehiculoEntity, saved))
 
-    def obtener_vehiculo(self, entity_id: int) -> Vehiculo | None:
+    def listar_vehiculos(self, limit: int = 100, offset: int = 0) -> list[VehiculoSalidaDTO]:
+        return VehiculoMapper.toResponseDTOList([
+            from_document(VehiculoEntity, item)
+            for item in self.repository.findAll(limit=limit, offset=offset)
+        ])
+
+    def obtener_vehiculo(self, entity_id: int) -> VehiculoSalidaDTO | None:
         item = self.repository.findById(entity_id)
-        return VehiculoMapper.to_response_dto(item) if item is not None else None
+        return (
+            VehiculoMapper.toResponseDTO(from_document(VehiculoEntity, item))
+            if item is not None else None
+        )
 
-    def actualizar_vehiculo(self, entity_id: int, dto: VehiculoUpdate) -> Vehiculo | None:
-        current = self.repository.findById(entity_id)
-        if current is None:
+    def actualizar_vehiculo(
+        self, entity_id: int, dto: VehiculoUpdateDTO
+    ) -> VehiculoSalidaDTO | None:
+        if self.repository.findById(entity_id) is None:
             return None
-        changes = dto.model_dump(exclude_unset=True, exclude_none=True)
-        updated: dict[str, Any] = {**current, **changes, "_id": entity_id}
-        validated = Vehiculo.model_validate(updated)
-        saved = self.repository.save(validated.model_dump(by_alias=True))
-        return VehiculoMapper.to_response_dto(saved)
+        self._validar_detalles(dto)
+        vehiculo = VehiculoMapper.toEntity(dto, entity_id=entity_id)
+        saved = self.repository.update(entity_id, to_document(vehiculo))
+        return (
+            VehiculoMapper.toResponseDTO(from_document(VehiculoEntity, saved))
+            if saved is not None else None
+        )
 
     def eliminar_vehiculo(self, entity_id: int) -> bool:
         return self.repository.delete(entity_id)

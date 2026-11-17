@@ -1,45 +1,66 @@
-from typing import Any
+from business._service_utils import contador_para, obtener_entidad, repositorio_relacionado
+from business.contador_service import ContadorService
+from data.entity_document import from_document, to_document
 from data.tarjeta_repository import TarjetaRepository
-from models.dto.tarjeta_dto import Tarjeta, TarjetaCreate, TarjetaUpdate
-from models.mapper.tarjeta_mapper import TarjetaMapper
+from data.usuario_repository import UsuarioRepository
+from models.dto.tarjeta.tarjeta_entrada_dto import TarjetaEntradaDTO
+from models.dto.tarjeta.tarjeta_salida_dto import TarjetaSalidaDTO
+from models.dto.tarjeta.tarjeta_update_dto import TarjetaUpdateDTO
+from models.entity.tarjeta_entity import TarjetaEntity
+from models.entity.usuario_entity import UsuarioEntity
+from models.mappers.tarjeta.tarjeta_mapper import TarjetaMapper
 
 
 class TarjetaService:
-    def __init__(self, repository: TarjetaRepository | None = None) -> None:
-        self.repository = repository or TarjetaRepository()
+    def __init__(
+        self,
+        repository: TarjetaRepository | None = None,
+        contador_service: ContadorService | None = None,
+        *,
+        usuario_repository: UsuarioRepository | None = None,
+    ) -> None:
+        self.repository = repository if repository is not None else TarjetaRepository()
+        self.contador_service = (
+            contador_service if contador_service is not None else contador_para(self.repository)
+        )
+        self.usuario_repository = (
+            usuario_repository if usuario_repository is not None
+            else repositorio_relacionado(self.repository, UsuarioRepository)
+        )
 
-    def crear_tarjeta(self, dto: TarjetaCreate) -> Tarjeta:
-        if self.repository.findById(dto.id) is not None:
-            raise ValueError(f"La tarjeta con id {dto.id} ya existe")
-        tarjeta = TarjetaMapper.to_entity(dto)
-        saved = self.repository.save({
-            "_id": tarjeta._id,
-            "usuario_id": tarjeta.usuario_id,
-            "tipo_usuario": tarjeta.tipo_usuario,
-            "saldo": tarjeta.saldo,
-            "fecha_emision": tarjeta.fecha_emision,
-            "fecha_vencimiento": tarjeta.fecha_vencimiento,
-            "estado": tarjeta.estado,
-            "usuario": tarjeta.usuario,
-        })
-        return TarjetaMapper.to_response_dto(saved)
+    def crear_tarjeta(self, dto: TarjetaEntradaDTO) -> TarjetaSalidaDTO:
+        usuario = obtener_entidad(self.usuario_repository, dto.usuario_id, UsuarioEntity)
+        entity_id = self.contador_service.obtenerSiguienteId(self.repository.collection.name)
+        entity = TarjetaMapper.toEntity(dto, entity_id=entity_id, usuario=usuario)
+        saved = self.repository.create(to_document(entity))
+        return TarjetaMapper.toResponseDTO(from_document(TarjetaEntity, saved))
 
-    def listar_tarjetas(self) -> list[Tarjeta]:
-        return [TarjetaMapper.to_response_dto(item) for item in self.repository.findAll()]
+    def listar_tarjetas(self, limit: int = 100, offset: int = 0) -> list[TarjetaSalidaDTO]:
+        entities = [
+            from_document(TarjetaEntity, item)
+            for item in self.repository.findAll(limit=limit, offset=offset)
+        ]
+        return TarjetaMapper.toResponseDTOList(entities)
 
-    def obtener_tarjeta(self, entity_id: int) -> Tarjeta | None:
+    def obtener_tarjeta(self, entity_id: int) -> TarjetaSalidaDTO | None:
         item = self.repository.findById(entity_id)
-        return TarjetaMapper.to_response_dto(item) if item is not None else None
+        return (
+            TarjetaMapper.toResponseDTO(from_document(TarjetaEntity, item))
+            if item is not None else None
+        )
 
-    def actualizar_tarjeta(self, entity_id: int, dto: TarjetaUpdate) -> Tarjeta | None:
-        current = self.repository.findById(entity_id)
-        if current is None:
+    def actualizar_tarjeta(
+        self, entity_id: int, dto: TarjetaUpdateDTO
+    ) -> TarjetaSalidaDTO | None:
+        if self.repository.findById(entity_id) is None:
             return None
-        changes = dto.model_dump(exclude_unset=True, exclude_none=True)
-        updated: dict[str, Any] = {**current, **changes, "_id": entity_id}
-        validated = Tarjeta.model_validate(updated)
-        saved = self.repository.save(validated.model_dump(by_alias=True))
-        return TarjetaMapper.to_response_dto(saved)
+        usuario = obtener_entidad(self.usuario_repository, dto.usuario_id, UsuarioEntity)
+        entity = TarjetaMapper.toEntity(dto, entity_id=entity_id, usuario=usuario)
+        saved = self.repository.update(entity_id, to_document(entity))
+        return (
+            TarjetaMapper.toResponseDTO(from_document(TarjetaEntity, saved))
+            if saved is not None else None
+        )
 
     def eliminar_tarjeta(self, entity_id: int) -> bool:
         return self.repository.delete(entity_id)

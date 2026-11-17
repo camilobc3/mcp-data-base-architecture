@@ -1,6 +1,7 @@
 [
   {
     "_id": 101,
+    "placa_o_identificador": "BUS-204",
     "modelo": "Gran Viale",
     "marca": "Marcopolo",
     "a_fabricacion": 2021,
@@ -14,6 +15,7 @@
   },
   {
     "_id": 202,
+    "placa_o_identificador": "METRO-202",
     "modelo": "Metropolis",
     "marca": "Alstom",
     "a_fabricacion": 2023,
@@ -27,6 +29,7 @@
   },
   {
     "_id": 303,
+    "placa_o_identificador": "CABINA-42",
     "modelo": "10-MGD",
     "marca": "Doppelmayr",
     "a_fabricacion": 2022,

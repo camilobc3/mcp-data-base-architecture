@@ -15,8 +15,7 @@
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de estación"
+        ]
       },
       "nombre": {
         "bsonType": "string"
@@ -34,29 +33,25 @@
           "latitud": {
             "bsonType": [
               "double",
-              "decimal"
-            ],
-            "minimum": -90,
-            "maximum": 90
+              "int",
+              "long"
+            ]
           },
           "longitud": {
             "bsonType": [
               "double",
-              "decimal"
-            ],
-            "minimum": -180,
-            "maximum": 180
+              "int",
+              "long"
+            ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "tiene_accesibilidad": {
         "bsonType": "bool"
       },
       "estado": {
-        "enum": [
-          "ACTIVA",
-          "INACTIVA"
-        ]
+        "bsonType": "string"
       },
       "torniquetes": {
         "bsonType": "array",
@@ -72,22 +67,19 @@
               "bsonType": [
                 "int",
                 "long"
-              ],
-              "description": "Id de torniquete"
+              ]
             },
             "marca": {
               "bsonType": "string"
             },
             "estado": {
-              "enum": [
-                "OPERATIVO",
-                "DANADO",
-                "MANTENIMIENTO"
-              ]
+              "bsonType": "string"
             }
-          }
+          },
+          "additionalProperties": false
         }
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

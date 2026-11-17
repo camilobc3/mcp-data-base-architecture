@@ -1,0 +1,21 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "ultimo_id"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": "string"
+      },
+      "ultimo_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ]
+      }
+    },
+    "additionalProperties": false
+  }
+}

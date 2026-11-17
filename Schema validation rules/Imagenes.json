@@ -1,0 +1,110 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "codigo_imagen",
+      "titulo",
+      "descripcion",
+      "url_storage",
+      "mime_type",
+      "etiquetas",
+      "embedding_imagen",
+      "embedding_texto",
+      "modelo_embedding",
+      "fecha_ingesta",
+      "metadata"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": [
+          "int",
+          "long"
+        ]
+      },
+      "codigo_imagen": {
+        "bsonType": "string"
+      },
+      "titulo": {
+        "bsonType": "string"
+      },
+      "descripcion": {
+        "bsonType": "string"
+      },
+      "url_storage": {
+        "bsonType": "string"
+      },
+      "mime_type": {
+        "bsonType": "string"
+      },
+      "etiquetas": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "string"
+        }
+      },
+      "embedding_imagen": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": [
+            "double",
+            "int",
+            "long"
+          ]
+        }
+      },
+      "embedding_texto": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": [
+            "double",
+            "int",
+            "long"
+          ]
+        }
+      },
+      "modelo_embedding": {
+        "bsonType": "string"
+      },
+      "fecha_ingesta": {
+        "bsonType": "date"
+      },
+      "metadata": {
+        "bsonType": "object",
+        "required": [
+          "estacion_id",
+          "mantenimiento_id",
+          "resolucion",
+          "tamanio_kb"
+        ],
+        "properties": {
+          "estacion_id": {
+            "bsonType": [
+              "int",
+              "long",
+              "null"
+            ]
+          },
+          "mantenimiento_id": {
+            "bsonType": [
+              "int",
+              "long",
+              "null"
+            ]
+          },
+          "resolucion": {
+            "bsonType": "string"
+          },
+          "tamanio_kb": {
+            "bsonType": [
+              "int",
+              "long"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": false
+  }
+}

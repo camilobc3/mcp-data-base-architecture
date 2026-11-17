@@ -1,120 +1,78 @@
-**Students Architecture**
+# TransMasivo MCP
 
-Proyecto de ejemplo que implementa una API REST y una interfaz MCP para gestionar estudiantes.
+Proyecto academico con arquitectura por capas y persistencia MongoDB. Expone
+61 tools MCP para 12 dominios: usuario, vendedor, conductor, mecanico, estacion,
+vehiculo, ruta, tarjeta, recarga, uso de tarjeta, turno y mantenimiento.
+Cada dominio ofrece crear, listar, obtener, actualizar y eliminar; usuario
+incluye ademas `consultar_usuarios` con un filtro JSON de MongoDB.
 
-**Autor:** MsC Felipe Buitrago Carmona
+**Arquitectura**
+- `presentation/mcp/controllers/`: contratos y tools MCP registrados por `orchestrator.py`.
+- `business/`: validaciones, relaciones, snapshots e IDs mediante contadores.
+- `data/`: repositorios MongoDB y conversion entre documentos y entidades.
+- `models/`: entidades, DTOs de entrada/salida/actualizacion y mappers.
 
-**Afiliación:** Departamento de sistemas e informática, Facultad de Inteligencia Artificial e Ingeniería, Universidad de Caldas
+Las actualizaciones reemplazan el recurso completo, no son parches parciales.
+Los listados aceptan `limit=100` y `offset=0`. Las relaciones se reciben como
+IDs y se guardan como snapshots; UsoTarjeta selecciona el torniquete dentro
+de `estacion_id`, no mediante una busqueda global.
 
-**Descripción:**
-- Arquitectura en capas: `presentation` (REST + MCP), `business` (servicio), `data` (repositorios), `models` (DTOs y entidades).
-- Soporta persistencia en JSON y SQLite y selección dinámica mediante `.env`.
+Las tools declaran su DTO de salida y devuelven errores MCP reales (`isError`),
+no diccionarios de error dentro de una respuesta exitosa. Los detalles de fallos
+internos se registran en la terminal del servidor. Los handlers son sincronos
+y FastMCP los ejecuta en su pool de hilos para no bloquear el event loop.
+Los listados y `consultar_usuarios` admiten hasta 1000 registros por pagina;
+la consulta admite operadores de comparacion y logicos sobre campos de usuario,
+no JavaScript ni operadores arbitrarios. Los enteros deben pertenecer al rango
+BSON de 64 bits; las fechas de entrada/salida se normalizan a UTC.
 
-**Requisitos**
-- Python 3.12+ (entorno virtual recomendado)
-- Dependencias listadas en `requirements.txt`.
-
-**Instalación rápida**
-1. Crear y activar un virtualenv:
-
-```powershell
-python -m venv venv
-& venv\Scripts\Activate.ps1
-```
-
-2. Instalar dependencias:
-
-```powershell
-pip install -r requirements.txt
-```
-
-**Configuración (.env)**
-- Copiar el archivo [`.env.example`](/D:/UCALDAS/Backend/PreparacionAgentes/students_architecture/.env.example) a `.env` en la raíz y ajustar los valores necesarios.
-- Si prefieres crear `.env` desde cero, usa esos mismos valores como referencia:
-
-```
-FASTMCP_STATELESS_HTTP=true
-REPO_TYPE=json      # o sqlite
-JSON_PATH=students.json
-SQLITE_PATH=students.db
-API_PORT=5000
-MCP_PORT=9000
-GEMINI_API_KEY=tu_token_de_gemini
-GEMINI_MODEL=gemini-3.5-flash
-```
-
-Cambiar `REPO_TYPE` entre `json` y `sqlite` selecciona la implementación de persistencia.
-
-Nota: después de cambiar `.env` reiniciar el servidor para que la fábrica de repositorios lo lea.
-
-**Ejecutar API REST (desarrollo)**
+**Inicio Local**
+Requiere Python 3.12+ y MongoDB local o una instancia de pruebas accesible.
+Desde la raiz del proyecto, en PowerShell:
 
 ```powershell
-venv\Scripts\python.exe -m uvicorn main_api_rest_server:app --reload --port 5000
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -B main_mcp_server.py
 ```
 
-**Ejecutar servidor MCP**
+`.env.example` documenta las colecciones y la conexion. Los valores principales
+son `MONGO_URI=mongodb://localhost:27017`, `MONGO_DATABASE=TransMasivo` y
+`MCP_PORT=9000`. Los timeouts en milisegundos son
+`MONGO_SERVER_SELECTION_TIMEOUT_MS=5000`, `MONGO_QUERY_TIMEOUT_MS=5000` y
+`MONGO_SOCKET_TIMEOUT_MS=10000`.
 
-```powershell
-venv\Scripts\python.exe main_mcp_server.py
-```
+**Conexion MCP**
+El transporte es HTTP (Streamable HTTP), con endpoint
+`http://localhost:9000/mcp`. No hay API REST de dominio ni endpoints Student.
+Un cliente compatible con MCP HTTP puede conectarse directamente; para un
+cliente que requiere un proceso local se puede usar:
 
-**Rutas principales (REST)**
-- `GET /students` — listar estudiantes
-- `POST /students` — crear estudiante
-- `GET /students/{id}` — obtener estudiante
-- `PUT /students/{id}` — actualizar
-- `DELETE /students/{id}` — eliminar
-- Ejemplos de Postman listos para importar: [postman_students_architecture_collection.json](/D:/UCALDAS/Backend/PreparacionAgentes/students_architecture/postman_students_architecture_collection.json)
-
-Ejemplo `curl` para crear un estudiante:
-
-```bash
-curl -X POST http://localhost:5000/students -H "Content-Type: application/json" -d '{"name":"Ana","email":"ana@example.com","age":21,"career":"Ingenieria","semester":4}'
-```
-
-**Notas útiles**
-- Si usas depurador (p.ej. PyCharm) y ves un `TypeError` relacionado con `loop_factory`, el arranque contiene una compatibilidad para `asyncio.run` en `main_api_rest_server.py`.
-- Pydantic muestra una advertencia si usas `orm_mode` con v2; se recomienda usar `from_attributes` cuando se migre a Pydantic v2.
-- Para configurar el acceso online, abre una nueva terminal y ejecuta: `cloudflared tunnel --url http://localhost:9000`.
-- En otra terminal, abre el túnel: `cloudflared` imprimirá una URL pública similar a `https://abc.trycloudflare.com`.
-- Luego ve a `https://claude.ai/` y, en `Ajustes > Conectores > Añadir > Añadir conector personalizado`, pega la URL obtenida agregando `/mcp` al final, por ejemplo `https://abc.trycloudflare.com/mcp`.
-- La tool `consultas_avanzadas` usa `GEMINI_API_KEY` para generar SQL y ejecutar consultas de solo lectura sobre la tabla `students`.
-**Configuración Claude Desktop**
-Instalar Claude Desktop, luego ir a la parte inferior izquierda, donde aparece el nombre de usuario, luego sección `Configuración`, luego sección `Desarrollador`, `Editar Configuración`, y pegar el siguiente JSON.
-
-``` json
+```json
 {
   "mcpServers": {
-    "students_architecture": {
+    "transmasivo": {
       "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "http://localhost:9000/mcp",
-        "--allow-http"
-      ],
-      "env": {
-        "MCP_TRANSPORT_STRATEGY": "http-only"
-      }
+      "args": ["-y", "mcp-remote", "http://localhost:9000/mcp", "--allow-http"]
     }
-  },
-  "preferences": {
-    "coworkScheduledTasksEnabled": false,
-    "sidebarMode": "chat",
-    "coworkWebSearchEnabled": true,
-    "ccdScheduledTasksEnabled": false
   }
 }
 ```
 
-**Contacto**
-MsC Felipe Buitrago Carmona
-felipe.buitrago@ucaldas.edu.co
-Departamento de sistemas e informática
-Universidad de Caldas
+No se incorpora autenticacion por pedido explicito para este ejercicio
+academico. Usar exclusivamente datos sinteticos y un entorno aislado: no
+exponer datos reales, el puerto MCP ni tuneles publicos a redes no confiables.
 
+**Pruebas**
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+```
 
+Las pruebas de servicios y persistencia usan repositorios en memoria y mocks;
+no requieren modificar datos reales de MongoDB.
+
+como puedo conectar chat gpt a mi mcp con estos pasos:
 **GUIA DE ACTIVACIÓN CLAUDE**
 1. Correr el archivo main_mcp_sever.py
 2. Activar el comando: cloudflared tunnel --url http://localhost:9000

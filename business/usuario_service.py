@@ -1,56 +1,63 @@
-from typing import Any
-
+from business._service_utils import contador_para
+from business.contador_service import ContadorService
+from data.entity_document import from_document, to_document
 from data.usuario_repository import UsuarioRepository
-from models.dto.usuario_dto import Usuario, UsuarioCreate, UsuarioUpdate
-from models.mapper.usuario_mapper import UsuarioMapper
- 
+from models.dto.usuario.usuario_entrada_dto import UsuarioEntradaDTO
+from models.dto.usuario.usuario_salida_dto import UsuarioSalidaDTO
+from models.dto.usuario.usuario_update_dto import UsuarioUpdateDTO
+from models.entity.usuario_entity import UsuarioEntity
+from models.mappers.usuario.usuario_mapper import UsuarioMapper
+
 
 class UsuarioService:
-    """Servicio de negocio para usuarios almacenados en MongoDB."""
+    def __init__(
+        self,
+        repository: UsuarioRepository | None = None,
+        contador_service: ContadorService | None = None,
+    ) -> None:
+        self.repository = repository if repository is not None else UsuarioRepository()
+        self.contador_service = (
+            contador_service if contador_service is not None else contador_para(self.repository)
+        )
 
-    def __init__(self, repository: UsuarioRepository | None = None) -> None:
-        self.repository = repository or UsuarioRepository()
+    def crear_usuario(self, usuario_dto: UsuarioEntradaDTO) -> UsuarioSalidaDTO:
+        entity_id = self.contador_service.obtenerSiguienteId(self.repository.collection.name)
+        usuario = UsuarioMapper.toEntity(usuario_dto, entity_id=entity_id)
+        saved = self.repository.create(to_document(usuario))
+        return UsuarioMapper.toResponseDTO(from_document(UsuarioEntity, saved))
 
-    def crear_usuario(self, usuario_dto: UsuarioCreate) -> Usuario:
-        if self.repository.findById(usuario_dto.id) is not None:
-            raise ValueError(f"El usuario con id {usuario_dto.id} ya existe")
-        usuario = UsuarioMapper.to_entity(usuario_dto)
-        saved = self.repository.save({
-            "_id": usuario._id,
-            "tipo_documento": usuario.tipo_documento,
-            "documento": usuario.documento,
-            "nombre": usuario.nombre,
-            "email": usuario.email,
-            "telefono": usuario.telefono,
-            "fecha_registro": usuario.fecha_registro,
-        })
-        return UsuarioMapper.to_dto(saved)
+    def listar_usuarios(self, limit: int = 100, offset: int = 0) -> list[UsuarioSalidaDTO]:
+        return UsuarioMapper.toResponseDTOList([
+            from_document(UsuarioEntity, item)
+            for item in self.repository.findAll(limit=limit, offset=offset)
+        ])
 
-    def listar_usuarios(self) -> list[Usuario]:
-        return [
-            UsuarioMapper.to_dto(usuario)
-            for usuario in self.repository.findAll()
-        ]
+    def obtener_usuario(self, usuario_id: int) -> UsuarioSalidaDTO | None:
+        item = self.repository.findById(usuario_id)
+        return (
+            UsuarioMapper.toResponseDTO(from_document(UsuarioEntity, item))
+            if item is not None else None
+        )
 
-    def obtener_usuario(self, usuario_id: int) -> Usuario | None:
-        usuario = self.repository.findById(usuario_id)
-        return UsuarioMapper.to_dto(usuario) if usuario is not None else None
-
-    def actualizar_usuario(self, usuario_id: int, update: UsuarioUpdate) -> Usuario | None:
-        current = self.repository.findById(usuario_id)
-        if current is None:
+    def actualizar_usuario(
+        self, usuario_id: int, update: UsuarioUpdateDTO
+    ) -> UsuarioSalidaDTO | None:
+        if self.repository.findById(usuario_id) is None:
             return None
-        changes = update.model_dump(exclude_unset=True, exclude_none=True)
-        updated: dict[str, Any] = {**current, **changes, "_id": usuario_id}
-        validated = Usuario.model_validate(updated)
-        saved = self.repository.save(validated.model_dump(by_alias=True))
-        return UsuarioMapper.to_dto(saved)
+        usuario = UsuarioMapper.toEntity(update, entity_id=usuario_id)
+        saved = self.repository.update(usuario_id, to_document(usuario))
+        return (
+            UsuarioMapper.toResponseDTO(from_document(UsuarioEntity, saved))
+            if saved is not None else None
+        )
 
     def eliminar_usuario(self, usuario_id: int) -> bool:
         return self.repository.delete(usuario_id)
 
-    def consultar_usuarios(self, query: str) -> list[Usuario]:
-        return [
-            UsuarioMapper.to_dto(usuario)
-            for usuario in self.repository.query(query)
-        ]
+    def consultar_usuarios(
+        self, query: str, limit: int = 100, offset: int = 0
+    ) -> list[UsuarioSalidaDTO]:
+        return UsuarioMapper.toResponseDTOList([
+            from_document(UsuarioEntity, item)
+            for item in self.repository.query(query, limit=limit, offset=offset)
+        ])

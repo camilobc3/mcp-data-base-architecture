@@ -8,6 +8,7 @@ from models.dto.metro.metro_resumen_dto import MetroResumenDTO
 
 class VehiculoSalidaDTO(DTOBase):
     id: int = Field(alias="_id")
+    placa_o_identificador: str
     modelo: str
     marca: str
     a_fabricacion: int

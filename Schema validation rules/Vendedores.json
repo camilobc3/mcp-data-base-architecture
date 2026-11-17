@@ -2,7 +2,7 @@
   "$jsonSchema": {
     "bsonType": "object",
     "required": [
-      "vendedor_id",
+      "_id",
       "nombre",
       "tipo_documento",
       "documento",
@@ -10,33 +10,28 @@
       "telefono"
     ],
     "properties": {
-      "vendedor_id": {
+      "_id": {
         "bsonType": [
           "int",
           "long"
-        ],
-        "description": "Id único de vendedor"
+        ]
       },
       "nombre": {
         "bsonType": "string"
       },
       "tipo_documento": {
-        "enum": [
-          "CC",
-          "CE",
-          "PASAPORTE"
-        ]
+        "bsonType": "string"
       },
       "documento": {
         "bsonType": "string"
       },
       "email": {
-        "bsonType": "string",
-        "pattern": "^.+@.+\\..+$"
+        "bsonType": "string"
       },
       "telefono": {
         "bsonType": "string"
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

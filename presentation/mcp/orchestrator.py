@@ -1,20 +1,20 @@
-"""Registra las herramientas MCP de las entidades del sistema."""
+"""Registra una sola vez los controllers MCP de las entidades del sistema."""
 
 from fastmcp import FastMCP
 
 mcp = FastMCP("transmasivo")
 
-from . import conductor_tools  # noqa: E402,F401
-from . import estacion_tools  # noqa: E402,F401
-from . import mantenimiento_tools  # noqa: E402,F401
-from . import mecanico_tools  # noqa: E402,F401
-from . import recarga_tools  # noqa: E402,F401
-from . import ruta_tools  # noqa: E402,F401
-from . import tarjeta_tools  # noqa: E402,F401
-from . import turno_tools  # noqa: E402,F401
-from . import uso_tarjeta_tools  # noqa: E402,F401
-from . import usuario_tools  # noqa: E402,F401
-from . import vehiculo_tools  # noqa: E402,F401
-from . import vendedor_tools  # noqa: E402,F401
+from .controllers import conductor_controller  # noqa: E402,F401
+from .controllers import estacion_controller  # noqa: E402,F401
+from .controllers import mantenimiento_controller  # noqa: E402,F401
+from .controllers import mecanico_controller  # noqa: E402,F401
+from .controllers import recarga_controller  # noqa: E402,F401
+from .controllers import ruta_controller  # noqa: E402,F401
+from .controllers import tarjeta_controller  # noqa: E402,F401
+from .controllers import turno_controller  # noqa: E402,F401
+from .controllers import uso_tarjeta_controller  # noqa: E402,F401
+from .controllers import usuario_controller  # noqa: E402,F401
+from .controllers import vehiculo_controller  # noqa: E402,F401
+from .controllers import vendedor_controller  # noqa: E402,F401
 
 __all__ = ["mcp"]

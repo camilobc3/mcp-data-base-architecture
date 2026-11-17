@@ -1,59 +1,88 @@
-from typing import Any
-
+from business._service_utils import contador_para, obtener_entidad, repositorio_relacionado
+from business.contador_service import ContadorService
+from data.entity_document import from_document, to_document
 from data.mantenimiento_repository import MantenimientoRepository
-from models.dto.mantenimiento_dto import (
-    Mantenimiento,
-    MantenimientoCreate,
-    MantenimientoUpdate,
-)
-from models.mapper.mantenimiento_mapper import MantenimientoMapper
+from data.mecanico_repository import MecanicoRepository
+from data.vehiculo_repository import VehiculoRepository
+from models.dto.mantenimiento.mantenimiento_entrada_dto import MantenimientoEntradaDTO
+from models.dto.mantenimiento.mantenimiento_salida_dto import MantenimientoSalidaDTO
+from models.dto.mantenimiento.mantenimiento_update_dto import MantenimientoUpdateDTO
+from models.entity.mantenimiento_entity import MantenimientoEntity
+from models.entity.mecanico_entity import MecanicoEntity
+from models.entity.vehiculo_entity import VehiculoEntity
+from models.mappers.mantenimiento.mantenimiento_mapper import MantenimientoMapper
 
 
 class MantenimientoService:
-    def __init__(self, repository: MantenimientoRepository | None = None) -> None:
-        self.repository = repository or MantenimientoRepository()
+    def __init__(
+        self,
+        repository: MantenimientoRepository | None = None,
+        contador_service: ContadorService | None = None,
+        *,
+        vehiculo_repository: VehiculoRepository | None = None,
+        mecanico_repository: MecanicoRepository | None = None,
+    ) -> None:
+        self.repository = repository if repository is not None else MantenimientoRepository()
+        self.contador_service = (
+            contador_service if contador_service is not None else contador_para(self.repository)
+        )
+        self.vehiculo_repository = (
+            vehiculo_repository if vehiculo_repository is not None
+            else repositorio_relacionado(self.repository, VehiculoRepository)
+        )
+        self.mecanico_repository = (
+            mecanico_repository if mecanico_repository is not None
+            else repositorio_relacionado(self.repository, MecanicoRepository)
+        )
 
-    def crear_mantenimiento(self, dto: MantenimientoCreate) -> Mantenimiento:
-        if self.repository.findById(dto.id) is not None:
-            raise ValueError(f"El mantenimiento con id {dto.id} ya existe")
-        mantenimiento = MantenimientoMapper.to_entity(dto)
-        saved = self.repository.save({
-            "_id": mantenimiento._id,
-            "mecanico_id": mantenimiento.mecanico_id,
-            "vehiculo_id": mantenimiento.vehiculo_id,
-            "vehiculo": mantenimiento.vehiculo,
-            "mecanico": mantenimiento.mecanico,
-            "fecha": mantenimiento.fecha,
-            "tipo_mantenimiento": mantenimiento.tipo_mantenimiento,
-            "descripcion": mantenimiento.descripcion,
-            "costo_total": mantenimiento.costo_total,
-            "estado": mantenimiento.estado,
-            "proximo_mantenimiento": mantenimiento.proximo_mantenimiento,
-            "repuestos": mantenimiento.repuestos,
-        })
-        return MantenimientoMapper.to_response_dto(saved)
+    def _resolver_relaciones(
+        self, dto: MantenimientoEntradaDTO
+    ) -> tuple[VehiculoEntity, MecanicoEntity]:
+        vehiculo = obtener_entidad(self.vehiculo_repository, dto.vehiculo_id, VehiculoEntity)
+        mecanico = obtener_entidad(self.mecanico_repository, dto.mecanico_id, MecanicoEntity)
+        return vehiculo, mecanico
 
-    def listar_mantenimientos(self) -> list[Mantenimiento]:
-        return [
-            MantenimientoMapper.to_response_dto(item)
-            for item in self.repository.findAll()
+    def crear_mantenimiento(self, dto: MantenimientoEntradaDTO) -> MantenimientoSalidaDTO:
+        vehiculo, mecanico = self._resolver_relaciones(dto)
+        entity_id = self.contador_service.obtenerSiguienteId(self.repository.collection.name)
+        entity = MantenimientoMapper.toEntity(
+            dto, entity_id=entity_id, vehiculo=vehiculo, mecanico=mecanico,
+            placa_o_identificador=vehiculo.placa_o_identificador,
+        )
+        saved = self.repository.create(to_document(entity))
+        return MantenimientoMapper.toResponseDTO(from_document(MantenimientoEntity, saved))
+
+    def listar_mantenimientos(
+        self, limit: int = 100, offset: int = 0
+    ) -> list[MantenimientoSalidaDTO]:
+        entities = [
+            from_document(MantenimientoEntity, item)
+            for item in self.repository.findAll(limit=limit, offset=offset)
         ]
+        return MantenimientoMapper.toResponseDTOList(entities)
 
-    def obtener_mantenimiento(self, entity_id: int) -> Mantenimiento | None:
+    def obtener_mantenimiento(self, entity_id: int) -> MantenimientoSalidaDTO | None:
         item = self.repository.findById(entity_id)
-        return MantenimientoMapper.to_response_dto(item) if item is not None else None
+        return (
+            MantenimientoMapper.toResponseDTO(from_document(MantenimientoEntity, item))
+            if item is not None else None
+        )
 
     def actualizar_mantenimiento(
-        self, entity_id: int, dto: MantenimientoUpdate
-    ) -> Mantenimiento | None:
-        current = self.repository.findById(entity_id)
-        if current is None:
+        self, entity_id: int, dto: MantenimientoUpdateDTO
+    ) -> MantenimientoSalidaDTO | None:
+        if self.repository.findById(entity_id) is None:
             return None
-        changes = dto.model_dump(exclude_unset=True, exclude_none=True)
-        updated: dict[str, Any] = {**current, **changes, "_id": entity_id}
-        validated = Mantenimiento.model_validate(updated)
-        saved = self.repository.save(validated.model_dump(by_alias=True))
-        return MantenimientoMapper.to_response_dto(saved)
+        vehiculo, mecanico = self._resolver_relaciones(dto)
+        entity = MantenimientoMapper.toEntity(
+            dto, entity_id=entity_id, vehiculo=vehiculo, mecanico=mecanico,
+            placa_o_identificador=vehiculo.placa_o_identificador,
+        )
+        saved = self.repository.update(entity_id, to_document(entity))
+        return (
+            MantenimientoMapper.toResponseDTO(from_document(MantenimientoEntity, saved))
+            if saved is not None else None
+        )
 
     def eliminar_mantenimiento(self, entity_id: int) -> bool:
         return self.repository.delete(entity_id)
