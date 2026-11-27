@@ -80,3 +80,69 @@ como puedo conectar chat gpt a mi mcp con estos pasos:
 4. Ir a Claude -> Ajustes -> Conectores -> Añadir
 5. Colocar el nombre del proyecto y la URL
 6. Si el conector lleva mucho tiempo debe de repetir el proceso
+
+## Consultas dinámicas con Gemini
+
+Además de las 61 tools convencionales descritas arriba, se incorporan 12 tools
+`consultar_dinamicamente_<dominio>` (73 tools en total), una en cada controller.
+Todas tienen alcance global de lectura: el dominio del controller no restringe
+la colección consultada. El contexto incluye las 16 colecciones de las entidades,
+sus componentes y snapshots; no incluye colecciones auxiliares como `Contadores`.
+
+### Configuración requerida
+
+Es necesario **generar una API key de Gemini** en
+[Google AI Studio](https://aistudio.google.com/apikey) y configurarla en el archivo
+local `.env` mediante `GEMINI_API_KEY`. No colocar la clave en el código ni en el
+README. `.env` está excluido de Git. El modelo se configura con
+`GEMINI_MODEL=gemini-2.5-flash` (valor predeterminado); puede sustituirse por otro
+modelo disponible para la cuenta que admita respuestas JSON.
+
+La integración usa la API REST de Gemini mediante `httpx`, ya incluido en las
+dependencias. El servidor carga `.env` antes de construir las dependencias.
+Gemini recibe la solicitud y el esquema TOON estático, no los documentos de MongoDB.
+
+### Uso y respuesta
+
+Por ejemplo, invocar `consultar_dinamicamente_recarga` con:
+
+```json
+{"dto": {"consulta": "Agrupa las recargas por forma de pago y suma sus montos"}}
+```
+
+Respuesta de ejemplo (los valores dependen de los datos):
+
+```json
+{"resultados": [{"_id": "EFECTIVO", "monto_total": 50000}], "total": 1}
+```
+
+**Máximo 100 documentos por respuesta dinámica**, incluso cuando el modelo genere
+un límite mayor. Este límite se aplica en `MongoRepository`, tanto para `find`
+como para `aggregate`; no modifica el límite de las consultas convencionales.
+`total` es la cantidad efectivamente devuelta, no el total de coincidencias.
+El DTO de entrada solo contiene `consulta`, sin parámetros de paginación.
+Una agregación puede procesar más de 100 documentos para calcular sus resultados;
+el límite corresponde a los documentos finales devueltos.
+
+El servicio compartido depende de `GeneradorConsulta` y `Repository`; el
+orchestrator inyecta `GeminiClient` y `MongoRepository`. `DATABASE_TOON` permanece
+como constante dentro de `ConsultaDinamicaService` y debe actualizarse al cambiar
+las entidades. Las colecciones usan nombres lógicos (por ejemplo `uso_tarjeta`)
+que el repositorio resuelve mediante las variables `MONGO_*_COLLECTION` existentes.
+Para consultas, documentos, imágenes y evaluaciones se admiten respectivamente
+`MONGO_CONSULTAS_COLLECTION`, `MONGO_DOCUMENTOS_COLLECTION`,
+`MONGO_IMAGENES_COLLECTION` y `MONGO_EVALUACIONES_COLLECTION`.
+
+Gemini devuelve exclusivamente un objeto JSON con `coleccion`, `operacion` y
+`filtro` (para `find`) o `pipeline` (para `aggregate`). Opcionalmente admite
+`limite`; `find` también admite `proyeccion` y `orden`. El repositorio valida
+colecciones, parámetros y operadores antes de ejecutar. Se admiten agregaciones
+de lectura, incluyendo `$lookup` simple entre colecciones conocidas; no se
+admiten escrituras, `$out`, `$merge`, JavaScript ni operadores fuera del contrato.
+Las consultas mantienen `MONGO_QUERY_TIMEOUT_MS`; Gemini tiene timeout de 30 s.
+
+Los resultados BSON se representan con Extended JSON de MongoDB cuando hace
+falta: por ejemplo, fechas como `{"$date":"2026-01-01T00:00:00Z"}`. Las fechas
+de los filtros generados también pueden usar ese formato. Una respuesta inválida
+de Gemini o una consulta rechazada produce un error MCP mediante el manejador
+existente. Las pruebas de esta integración usan mocks, sin consumir la API key.

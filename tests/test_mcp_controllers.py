@@ -79,15 +79,18 @@ class MCPControllersTest(unittest.TestCase):
 
     def controller_tools(self):
         for tool in self.tools:
+            if tool.name.startswith("consultar_dinamicamente_"):
+                continue  # El flujo compartido se verifica en test_consulta_dinamica.
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
             yield folder, self.modules[folder], tool
 
-    def test_all_61_tools_are_registered_once_from_the_new_modules(self):
+    def test_all_73_tools_are_registered_once_from_the_new_modules(self):
         expected = {"consultar_usuarios"}
         for folder, (plural, _) in CONTROLLERS.items():
             expected.update({f"crear_{folder}", f"listar_{plural}", f"obtener_{folder}",
-                             f"actualizar_{folder}", f"eliminar_{folder}"})
-        self.assertEqual(len(self.tools), 61)
+                             f"actualizar_{folder}", f"eliminar_{folder}",
+                             f"consultar_dinamicamente_{folder}"})
+        self.assertEqual(len(self.tools), 73)
         self.assertEqual({tool.name for tool in self.tools}, expected)
         definitions = []
         for folder, module in self.modules.items():
@@ -100,7 +103,7 @@ class MCPControllersTest(unittest.TestCase):
         self.assertEqual(set(definitions), expected)
         compatibility = importlib.import_module("presentation.mcp.tools")
         self.assertIs(compatibility.mcp, self.orchestrator.mcp)
-        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 61)
+        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 73)
 
     def test_all_tools_delegate_the_original_dto_and_id_to_the_service(self):
         for folder, module, tool in self.controller_tools():

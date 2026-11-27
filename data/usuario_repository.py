@@ -25,6 +25,7 @@ class UsuarioRepository(MongoRepository):
     def query(
         self, query: str, limit: int = 100, offset: int = 0, *,
         allowed_fields: frozenset[str] | None = None,
+        dinamica: bool = False,
     ) -> list[dict[str, Any]]:
         fields = frozenset({
             "_id", "tipo_documento", "documento", "nombre", "email", "telefono",
@@ -32,4 +33,4 @@ class UsuarioRepository(MongoRepository):
         })
         if allowed_fields is not None:
             fields = fields.intersection(allowed_fields)
-        return super().query(query, limit, offset, allowed_fields=fields)
+        return super().query(query, limit, offset, allowed_fields=fields, dinamica=dinamica)

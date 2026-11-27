@@ -28,6 +28,8 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
 
     def controller_tools(self):
         for tool in self.tools:
+            if tool.name.startswith("consultar_dinamicamente_"):
+                continue  # Contratos dinamicos cubiertos por su suite especifica.
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
             yield folder, self.modules[folder], tool
 
@@ -37,9 +39,9 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             for name, value in tool_arguments(folder, tool.fn).items()
         }
 
-    async def test_discovery_preserves_all_61_typed_tools_and_annotations(self):
+    async def test_discovery_preserves_all_73_typed_tools_and_annotations(self):
         tools = await self.client.list_tools()
-        self.assertEqual(len(tools), 61)
+        self.assertEqual(len(tools), 73)
         self.assertEqual({tool.name for tool in tools}, {tool.name for tool in self.tools})
         for tool in tools:
             with self.subTest(tool=tool.name):

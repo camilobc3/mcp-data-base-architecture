@@ -8,7 +8,16 @@ from models.dto.eliminacion_salida_dto import EliminacionSalidaDTO
 from models.dto.tipos_dto import BsonInt, Limit, Offset
 
 from ..errors import manejar_errores_mcp
-from ..orchestrator import mcp
+from ..orchestrator import mcp, consulta_dinamica_service
+from models.dto.consulta_dinamica_entrada_dto import ConsultaDinamicaEntradaDTO
+from models.dto.consulta_dinamica_salida_dto import ConsultaDinamicaSalidaDTO
+
+
+@mcp.tool(annotations={"readOnlyHint": True, "destructiveHint": False})
+@manejar_errores_mcp
+def consultar_dinamicamente_conductor(dto: ConsultaDinamicaEntradaDTO) -> ConsultaDinamicaSalidaDTO:
+    """Consulta global en lenguaje natural mediante Gemini; maximo 100 documentos."""
+    return consulta_dinamica_service.consultar(dto)
 
 conductor_service = ConductorService()
 

@@ -24,6 +24,9 @@ class Repository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def query(self, query: str) -> Any:
-        """Execute a repository-specific query over the entities."""
+    def query(
+        self, query: str, limit: int = 100, offset: int = 0, *,
+        allowed_fields: frozenset[str] | None = None, dinamica: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Execute a validated JSON filter or a global read-only dynamic query."""
         raise NotImplementedError
