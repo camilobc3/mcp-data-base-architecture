@@ -6,7 +6,6 @@
 __pycache__/
 *.py[cod]
 *$py.class
-.env.example
 # C extensions
 *.so
 
@@ -174,7 +173,3 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
-
-# OpenCode project instructions
-.opencode/
-AGENTS.md
