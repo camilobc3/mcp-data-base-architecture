@@ -86,7 +86,7 @@ como puedo conectar chat gpt a mi mcp con estos pasos:
 Además de las 61 tools convencionales descritas arriba, se incorporan 12 tools
 `consultar_dinamicamente_<dominio>` (73 tools en total), una en cada controller.
 Todas tienen alcance global de lectura: el dominio del controller no restringe
-la colección consultada. El contexto incluye las 16 colecciones de las entidades,
+la colección consultada. El contexto incluye las 17 colecciones de las entidades,
 sus componentes y snapshots; no incluye colecciones auxiliares como `Contadores`.
 
 ### Configuración requerida
@@ -130,7 +130,8 @@ como constante dentro de `ConsultaDinamicaService` y debe actualizarse al cambia
 las entidades. Las colecciones usan nombres lógicos (por ejemplo `uso_tarjeta`)
 que el repositorio resuelve mediante las variables `MONGO_*_COLLECTION` existentes.
 Para consultas, documentos, imágenes y evaluaciones se admiten respectivamente
-`MONGO_CONSULTAS_COLLECTION`, `MONGO_DOCUMENTOS_COLLECTION`,
+`MONGO_CONSULTAS_COLLECTION`, `MONGO_DOCUMENTOS_ORIGINALES_COLLECTION`,
+`MONGO_CHUNKS_DOCUMENTOS_COLLECTION`,
 `MONGO_IMAGENES_COLLECTION` y `MONGO_EVALUACIONES_COLLECTION`.
 
 Gemini devuelve exclusivamente un objeto JSON con `coleccion`, `operacion` y

@@ -24,10 +24,10 @@
           "score_similitud": 0.892,
           "chunk_ref": {
             "documento_id": 10001,
-            "doc_id": 101,
-            "codigo_doc": "DOC-MAN-001"
+            "doc_id": "DOC-MAN-001",
+            "chunk_id": "DOC-MAN-001-CHK-001"
           },
-          "texto_chunk": "El sistema de frenos neumáticos del vehículo requiere una inspección obligatoria cada 10,000 km..."
+          "contenido_chunk": "El sistema de frenos neumáticos del vehículo requiere una inspección obligatoria cada 10,000 km..."
         },
         {
           "tipo_resultado": "IMAGEN",

@@ -1,8 +1,8 @@
 # Validadores MongoDB
 
 La fuente canonica es `../Script_inicializacion_TransMasivo.js`, relativa a la
-raiz del repositorio. Los 17 archivos JSON de esta carpeta contienen exactamente
-`{ "$jsonSchema": esquema }` del script: 16 colecciones de dominio y `Contadores`.
+raiz del repositorio. Los 18 archivos JSON de esta carpeta contienen exactamente
+`{ "$jsonSchema": esquema }` del script: 17 colecciones de dominio y `Contadores`.
 Los nombres de archivo conservan la convencion en espanol; los nombres de
 coleccion se configuran en `configuracion.colecciones` y `configuracion.contadores`.
 

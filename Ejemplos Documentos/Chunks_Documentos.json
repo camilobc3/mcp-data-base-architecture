@@ -1,0 +1,30 @@
+[
+  {
+    "_id": 10001,
+    "chunk_id": "DOC-MAN-001-CHK-001",
+    "doc_id": "DOC-MAN-001",
+    "orden_chunk": 1,
+    "titulo_seccion": "Inspección del sistema de frenos",
+    "tipo_documento": "manual_tecnico",
+    "modalidad": "bus",
+    "tipo_dano_relacionado": "desgaste_pastillas",
+    "vehiculo_id": null,
+    "estacion_id": null,
+    "contenido_chunk": "El sistema de frenos neumáticos del vehículo requiere una inspección obligatoria cada 10,000 km. Se debe verificar la presión del compresor, el estado de las mangueras de aire y el desgaste de las pastillas cerámicas.",
+    "embedding": [0.023, -0.117, 0.089, -0.045, 0.312]
+  },
+  {
+    "_id": 10002,
+    "chunk_id": "DOC-PROT-002-CHK-001",
+    "doc_id": "DOC-PROT-002",
+    "orden_chunk": 1,
+    "titulo_seccion": "Protocolo de evacuación en túneles",
+    "tipo_documento": "protocolo_emergencia",
+    "modalidad": "metro",
+    "tipo_dano_relacionado": null,
+    "vehiculo_id": null,
+    "estacion_id": null,
+    "contenido_chunk": "En caso de falla eléctrica o incendio dentro del túnel, el personal de estación debe notificar de inmediato al Centro de Control de Operaciones (CCO). Se activará la iluminación de emergencia y la ventilación forzada en sentido opuesto al humo.",
+    "embedding": [-0.045, 0.201, -0.112, 0.078, 0.154]
+  }
+]

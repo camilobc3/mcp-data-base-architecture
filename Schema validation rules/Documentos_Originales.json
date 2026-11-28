@@ -1,0 +1,46 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "doc_id",
+      "titulo",
+      "tipo_documento",
+      "modalidad",
+      "version",
+      "fecha_publicacion",
+      "url_fuente",
+      "contenido_completo"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": ["int", "long"]
+      },
+      "doc_id": {
+        "bsonType": "string"
+      },
+      "titulo": {
+        "bsonType": "string"
+      },
+      "tipo_documento": {
+        "bsonType": "string"
+      },
+      "modalidad": {
+        "bsonType": "string"
+      },
+      "version": {
+        "bsonType": "string"
+      },
+      "fecha_publicacion": {
+        "bsonType": "date"
+      },
+      "url_fuente": {
+        "bsonType": "string"
+      },
+      "contenido_completo": {
+        "bsonType": "string"
+      }
+    },
+    "additionalProperties": false
+  }
+}

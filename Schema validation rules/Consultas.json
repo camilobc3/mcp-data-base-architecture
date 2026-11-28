@@ -102,7 +102,7 @@
                       "ranking",
                       "score_similitud",
                       "chunk_ref",
-                      "texto_chunk"
+                      "contenido_chunk"
                     ],
                     "properties": {
                       "tipo_resultado": {
@@ -129,7 +129,7 @@
                         "required": [
                           "documento_id",
                           "doc_id",
-                          "codigo_doc"
+                          "chunk_id"
                         ],
                         "properties": {
                           "documento_id": {
@@ -139,18 +139,15 @@
                             ]
                           },
                           "doc_id": {
-                            "bsonType": [
-                              "int",
-                              "long"
-                            ]
+                            "bsonType": "string"
                           },
-                          "codigo_doc": {
+                          "chunk_id": {
                             "bsonType": "string"
                           }
                         },
                         "additionalProperties": false
                       },
-                      "texto_chunk": {
+                      "contenido_chunk": {
                         "bsonType": "string"
                       }
                     },

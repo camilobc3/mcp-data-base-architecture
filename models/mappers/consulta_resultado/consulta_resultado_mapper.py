@@ -2,7 +2,7 @@ from models.dto.consulta_resultado_imagen.consulta_resultado_imagen_entrada_dto 
 from models.dto.consulta_resultado_imagen.consulta_resultado_imagen_salida_dto import ConsultaResultadoImagenSalidaDTO
 from models.dto.consulta_resultado_texto.consulta_resultado_texto_entrada_dto import ConsultaResultadoTextoEntradaDTO
 from models.dto.consulta_resultado_texto.consulta_resultado_texto_salida_dto import ConsultaResultadoTextoSalidaDTO
-from models.entity.documento_entity import DocumentoEntity
+from models.entity.documento_chunk_entity import DocumentoChunkEntity
 from models.entity.embebidos.consulta_resultado_imagen import ConsultaResultadoImagen
 from models.entity.embebidos.consulta_resultado_texto import ConsultaResultadoTexto
 from models.entity.imagen_entity import ImagenEntity
@@ -15,7 +15,7 @@ class ConsultaResultadoMapper:
     def toEntity(
         dto: ConsultaResultadoTextoEntradaDTO | ConsultaResultadoImagenEntradaDTO,
         *,
-        documentos_por_id: dict[int, DocumentoEntity],
+        documentos_por_id: dict[int, DocumentoChunkEntity],
         imagenes_por_id: dict[int, ImagenEntity],
     ) -> ConsultaResultadoTexto | ConsultaResultadoImagen:
         if isinstance(dto, ConsultaResultadoTextoEntradaDTO):

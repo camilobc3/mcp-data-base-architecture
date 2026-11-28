@@ -1,6 +1,6 @@
 from models.dto.consulta_resultado_texto.consulta_resultado_texto_entrada_dto import ConsultaResultadoTextoEntradaDTO
 from models.dto.consulta_resultado_texto.consulta_resultado_texto_salida_dto import ConsultaResultadoTextoSalidaDTO
-from models.entity.documento_entity import DocumentoEntity
+from models.entity.documento_chunk_entity import DocumentoChunkEntity
 from models.entity.embebidos.consulta_resultado_texto import ConsultaResultadoTexto
 from models.mappers.consulta_chunk_ref.consulta_chunk_ref_mapper import ConsultaChunkRefMapper
 
@@ -8,14 +8,14 @@ from models.mappers.consulta_chunk_ref.consulta_chunk_ref_mapper import Consulta
 class ConsultaResultadoTextoMapper:
     @staticmethod
     def toEntity(
-        dto: ConsultaResultadoTextoEntradaDTO, *, documento: DocumentoEntity
+        dto: ConsultaResultadoTextoEntradaDTO, *, documento: DocumentoChunkEntity
     ) -> ConsultaResultadoTexto:
         return ConsultaResultadoTexto(
             tipo_resultado=dto.tipo_resultado,
             ranking=dto.ranking,
             score_similitud=dto.score_similitud,
             chunk_ref=ConsultaChunkRefMapper.toEntity(dto.chunk_ref, documento=documento),
-            texto_chunk=dto.texto_chunk,
+            contenido_chunk=dto.contenido_chunk,
         )
 
     @staticmethod
@@ -25,7 +25,7 @@ class ConsultaResultadoTextoMapper:
             ranking=entity.ranking,
             score_similitud=entity.score_similitud,
             chunk_ref=ConsultaChunkRefMapper.toResponseDTO(entity.chunk_ref),
-            texto_chunk=entity.texto_chunk,
+            contenido_chunk=entity.contenido_chunk,
         )
 
     @staticmethod

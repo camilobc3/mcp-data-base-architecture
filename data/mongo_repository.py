@@ -28,7 +28,8 @@ DYNAMIC_COLLECTIONS = {
     "turnos": "MONGO_TURNOS_COLLECTION",
     "mantenimientos": "MONGO_MANTENIMIENTOS_COLLECTION",
     "consultas": "MONGO_CONSULTAS_COLLECTION",
-    "documentos": "MONGO_DOCUMENTOS_COLLECTION",
+    "documentos_originales": "MONGO_DOCUMENTOS_ORIGINALES_COLLECTION",
+    "chunks_documentos": "MONGO_CHUNKS_DOCUMENTOS_COLLECTION",
     "imagenes": "MONGO_IMAGENES_COLLECTION",
     "evaluaciones": "MONGO_EVALUACIONES_COLLECTION",
 }

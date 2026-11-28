@@ -7,7 +7,7 @@ from models.dto.consulta_dinamica_salida_dto import ConsultaDinamicaSalidaDTO
 class ConsultaDinamicaService:
     # Contexto estatico TOON, verificado contra las entidades y sus componentes.
     # Los nombres de tipos siguientes describen objetos embebidos, no colecciones.
-    DATABASE_TOON: str = """colecciones[16]{nombre,tipo}:
+    DATABASE_TOON: str = """colecciones[17]{nombre,tipo}:
   usuarios,Usuario
   vendedores,Vendedor
   conductores,Conductor
@@ -21,7 +21,8 @@ class ConsultaDinamicaService:
   turnos,Turno
   mantenimientos,Mantenimiento
   consultas,Consulta
-  documentos,Documento
+  documentos_originales,DocumentoOriginal
+  chunks_documentos,DocumentoChunk
   imagenes,Imagen
   evaluaciones,Evaluacion
 tipos:
@@ -135,23 +136,29 @@ tipos:
     filtros: ConsultaFiltros
     caso_prueba: CasoPrueba
     ejecuciones: Ejecucion[]
-  Documento:
+  DocumentoOriginal:
     _id: int
-    doc_id: int
-    chunk_id: int
-    codigo_doc: str
-    estrategia_chunking: str
+    doc_id: str
     titulo: str
-    contenido_texto: str
-    texto_chunk: str
+    tipo_documento: str
+    modalidad: str
+    version: str
+    fecha_publicacion: datetime
+    url_fuente: str
+    contenido_completo: str
+  DocumentoChunk:
+    _id: int
+    chunk_id: str
+    doc_id: str
+    orden_chunk: int
+    titulo_seccion: str
+    tipo_documento: str
+    modalidad: str
+    tipo_dano_relacionado: str | null
+    vehiculo_id: int | null
+    estacion_id: int | null
+    contenido_chunk: str
     embedding: float[]
-    modelo_embedding: str
-    n_chars: int
-    n_tokens_aprox: int
-    idioma: str
-    fuente: str
-    fecha: datetime
-    metadata: DocumentoMetadata
   Imagen:
     _id: int
     codigo_imagen: str
@@ -262,7 +269,7 @@ tipos:
     ranking: int
     score_similitud: float
     chunk_ref: ChunkRef
-    texto_chunk: str
+    contenido_chunk: str
   ResultadoImagen:
     tipo_resultado: IMAGEN
     ranking: int
@@ -271,19 +278,11 @@ tipos:
     descripcion: str
   ChunkRef:
     documento_id: int
-    doc_id: int
-    codigo_doc: str
+    doc_id: str
+    chunk_id: str
   ImagenRef:
     imagen_id: int
     codigo_imagen: str
-  DocumentoMetadata:
-    vehiculo_id: int | null
-    categoria: str
-    marca: str | null
-    modelo_vehiculo: str | null
-    tipo_vehiculo: str | null
-    modo_transporte: str | null
-    ambito: str | null
   ImagenMetadata:
     estacion_id: int | null
     mantenimiento_id: int | null

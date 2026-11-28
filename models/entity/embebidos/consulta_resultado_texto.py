@@ -10,4 +10,4 @@ class ConsultaResultadoTexto:
     ranking: int
     score_similitud: float
     chunk_ref: ConsultaChunkRef
-    texto_chunk: str
+    contenido_chunk: str

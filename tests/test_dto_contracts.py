@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = {
     "Conductores": "conductor",
     "Consultas": "consulta",
-    "Documentos": "documento",
+    "Chunks_Documentos": "documento_chunk",
+    "Documentos_Originales": "documento_original",
     "Estaciones": "estacion",
     "Evaluaciones": "evaluacion",
     "Imagenes": "imagen",

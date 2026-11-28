@@ -1,0 +1,61 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": [
+      "_id",
+      "chunk_id",
+      "doc_id",
+      "orden_chunk",
+      "titulo_seccion",
+      "tipo_documento",
+      "modalidad",
+      "tipo_dano_relacionado",
+      "vehiculo_id",
+      "estacion_id",
+      "contenido_chunk",
+      "embedding"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": ["int", "long"]
+      },
+      "chunk_id": {
+        "bsonType": "string"
+      },
+      "doc_id": {
+        "bsonType": "string"
+      },
+      "orden_chunk": {
+        "bsonType": ["int", "long"]
+      },
+      "titulo_seccion": {
+        "bsonType": "string"
+      },
+      "tipo_documento": {
+        "bsonType": "string"
+      },
+      "modalidad": {
+        "bsonType": "string"
+      },
+      "tipo_dano_relacionado": {
+        "bsonType": ["string", "null"]
+      },
+      "vehiculo_id": {
+        "bsonType": ["int", "long", "null"]
+      },
+      "estacion_id": {
+        "bsonType": ["int", "long", "null"]
+      },
+      "contenido_chunk": {
+        "bsonType": "string"
+      },
+      "embedding": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": ["double", "int", "long"]
+        }
+      }
+    },
+    "additionalProperties": false
+  }
+}

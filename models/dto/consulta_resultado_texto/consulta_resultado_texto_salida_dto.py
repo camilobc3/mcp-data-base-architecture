@@ -9,4 +9,4 @@ class ConsultaResultadoTextoSalidaDTO(DTOBase):
     ranking: int
     score_similitud: float
     chunk_ref: ConsultaChunkRefSalidaDTO
-    texto_chunk: str
+    contenido_chunk: str

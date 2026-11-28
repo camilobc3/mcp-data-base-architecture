@@ -67,7 +67,10 @@ class ConsultaDinamicaTest(unittest.TestCase):
             elif line.startswith("    "):
                 types[current].add(line.strip().split(":", 1)[0])
         pending = []
-        for domain in (*CONTROLLERS, "consulta", "documento", "imagen", "evaluacion"):
+        for domain in (
+            *CONTROLLERS, "consulta", "documento_original", "documento_chunk",
+            "imagen", "evaluacion",
+        ):
             module = importlib.import_module(f"models.entity.{domain}_entity")
             cls = next(cls for cls in vars(module).values()
                        if isinstance(cls, type) and cls.__module__ == module.__name__)
@@ -162,6 +165,20 @@ class DynamicRepositoryTest(unittest.TestCase):
         self.cursor.max_time_ms.assert_called_once_with(1234)
         self.assertIs(self.repository.collection, original)
         self.cursor.__exit__.assert_called_once()
+
+    @patch.dict(os.environ, {
+        "MONGO_DOCUMENTOS_ORIGINALES_COLLECTION": "DocumentosOriginalesCustom",
+        "MONGO_CHUNKS_DOCUMENTOS_COLLECTION": "ChunksDocumentosCustom",
+    })
+    def test_document_collections_resolve_independently(self):
+        for logical_name, physical_name in (
+            ("documentos_originales", "DocumentosOriginalesCustom"),
+            ("chunks_documentos", "ChunksDocumentosCustom"),
+        ):
+            with self.subTest(collection=logical_name):
+                self.query(coleccion=logical_name, operacion="find", filtro={})
+                self.database.__getitem__.assert_called_with(physical_name)
+                self.database.__getitem__.reset_mock()
 
     def test_aggregate_preserves_calculation_and_appends_final_limit(self):
         group = {"$group": {"_id": "$forma_pago", "monto_total": {"$sum": "$monto"}}}

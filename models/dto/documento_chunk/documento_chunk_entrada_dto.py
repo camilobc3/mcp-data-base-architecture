@@ -1,0 +1,15 @@
+from models.dto.common_dto import DTOBase
+
+
+class DocumentoChunkEntradaDTO(DTOBase):
+    chunk_id: str
+    doc_id: str
+    orden_chunk: int
+    titulo_seccion: str
+    tipo_documento: str
+    modalidad: str
+    tipo_dano_relacionado: str | None
+    vehiculo_id: int | None
+    estacion_id: int | None
+    contenido_chunk: str
+    embedding: list[float]

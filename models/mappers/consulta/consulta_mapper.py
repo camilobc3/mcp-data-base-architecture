@@ -1,7 +1,7 @@
 from models.dto.consulta.consulta_entrada_dto import ConsultaEntradaDTO
 from models.dto.consulta.consulta_salida_dto import ConsultaSalidaDTO
 from models.entity.consulta_entity import ConsultaEntity
-from models.entity.documento_entity import DocumentoEntity
+from models.entity.documento_chunk_entity import DocumentoChunkEntity
 from models.entity.imagen_entity import ImagenEntity
 from models.mappers.consulta_caso_prueba.consulta_caso_prueba_mapper import ConsultaCasoPruebaMapper
 from models.mappers.consulta_ejecucion.consulta_ejecucion_mapper import ConsultaEjecucionMapper
@@ -14,7 +14,7 @@ class ConsultaMapper:
         dto: ConsultaEntradaDTO,
         *,
         entity_id: int,
-        documentos_por_id: dict[int, DocumentoEntity],
+        documentos_por_id: dict[int, DocumentoChunkEntity],
         imagenes_por_id: dict[int, ImagenEntity],
     ) -> ConsultaEntity:
         return ConsultaEntity(

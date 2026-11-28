@@ -8,7 +8,8 @@ from typing import Literal, get_args, get_origin, get_type_hints
 
 from models.entity.conductor_entity import ConductorEntity
 from models.entity.consulta_entity import ConsultaEntity
-from models.entity.documento_entity import DocumentoEntity
+from models.entity.documento_chunk_entity import DocumentoChunkEntity
+from models.entity.documento_original_entity import DocumentoOriginalEntity
 from models.entity.embebidos.tarifa_entity import TarifaEntity
 from models.entity.estacion_entity import EstacionEntity
 from models.entity.evaluacion_entity import EvaluacionEntity
@@ -30,7 +31,8 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "Ejemplos Documentos"
 ENTITIES = {
     "Conductores": ConductorEntity,
     "Consultas": ConsultaEntity,
-    "Documentos": DocumentoEntity,
+    "Chunks_Documentos": DocumentoChunkEntity,
+    "Documentos_Originales": DocumentoOriginalEntity,
     "Estaciones": EstacionEntity,
     "Evaluaciones": EvaluacionEntity,
     "Imagenes": ImagenEntity,
@@ -106,6 +108,34 @@ class EntityExamplesTest(unittest.TestCase):
             for index, document in enumerate(documents):
                 with self.subTest(document=name, index=index):
                     self.assertIsInstance(self.build_entity(entity, document), entity)
+
+    def test_document_schemas_match_entities_and_chunk_document_ids(self):
+        document_entities = {
+            "Documentos_Originales": DocumentoOriginalEntity,
+            "Chunks_Documentos": DocumentoChunkEntity,
+        }
+        examples_by_name = {}
+        for name, entity in document_entities.items():
+            with (EXAMPLES / f"{name}.json").open(encoding="utf-8-sig") as source:
+                example = json.load(source)
+            examples = example if isinstance(example, list) else [example]
+            examples_by_name[name] = examples
+
+            schema_path = EXAMPLES.parent / "Schema validation rules" / f"{name}.json"
+            with schema_path.open(encoding="utf-8-sig") as source:
+                schema = json.load(source)["$jsonSchema"]
+            entity_fields = {field.name for field in fields(entity)}
+            with self.subTest(schema=name):
+                self.assertEqual(set(schema["properties"]), entity_fields)
+                self.assertEqual(set(schema["required"]), entity_fields)
+
+        original_doc_ids = {
+            document["doc_id"] for document in examples_by_name["Documentos_Originales"]
+        }
+        chunk_doc_ids = {
+            chunk["doc_id"] for chunk in examples_by_name["Chunks_Documentos"]
+        }
+        self.assertTrue(chunk_doc_ids <= original_doc_ids)
 
 
 if __name__ == "__main__":

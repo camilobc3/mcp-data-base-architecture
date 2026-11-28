@@ -1,0 +1,24 @@
+[
+  {
+    "_id": 101,
+    "doc_id": "DOC-MAN-001",
+    "titulo": "Manual de Mantenimiento Preventivo - Sistema de Frenos Bus Volvo",
+    "tipo_documento": "manual_tecnico",
+    "modalidad": "bus",
+    "version": "1.0",
+    "fecha_publicacion": { "$date": "2024-03-12T00:00:00Z" },
+    "url_fuente": "https://drive.google.com/file/d/manual-bus-001",
+    "contenido_completo": "El sistema de frenos neumáticos del vehículo requiere una inspección obligatoria cada 10,000 km. Se debe verificar la presión del compresor, el estado de las mangueras de aire y el desgaste de las pastillas cerámicas."
+  },
+  {
+    "_id": 102,
+    "doc_id": "DOC-PROT-002",
+    "titulo": "Protocolo de Emergencia - Evacuación de Pasajeros en Túneles de Metro",
+    "tipo_documento": "protocolo_emergencia",
+    "modalidad": "metro",
+    "version": "1.0",
+    "fecha_publicacion": { "$date": "2024-03-15T00:00:00Z" },
+    "url_fuente": "https://drive.google.com/file/d/protocolo-metro-002",
+    "contenido_completo": "En caso de falla eléctrica o incendio dentro del túnel, el personal de estación debe notificar de inmediato al Centro de Control de Operaciones (CCO). Se activará la iluminación de emergencia y la ventilación forzada en sentido opuesto al humo."
+  }
+]

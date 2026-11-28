@@ -2,5 +2,5 @@ from models.dto.consulta_chunk_ref.consulta_chunk_ref_entrada_dto import Consult
 
 
 class ConsultaChunkRefSalidaDTO(ConsultaChunkRefEntradaDTO):
-    doc_id: int
-    codigo_doc: str
+    doc_id: str
+    chunk_id: str

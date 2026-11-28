@@ -5,7 +5,7 @@ from bson.int64 import Int64
 from pydantic import ValidationError
 
 from models.dto.consulta.consulta_entrada_dto import ConsultaEntradaDTO
-from models.dto.documento.documento_entrada_dto import DocumentoEntradaDTO
+from models.dto.documento_chunk.documento_chunk_entrada_dto import DocumentoChunkEntradaDTO
 from models.dto.repuesto.repuesto_entrada_dto import RepuestoEntradaDTO
 from models.dto.usuario.usuario_entrada_dto import UsuarioEntradaDTO
 from test_dto_contracts import load_example
@@ -35,11 +35,11 @@ class DTOValidationTest(unittest.TestCase):
                 self.repuesto(costo_unitario=value)
 
     def test_embedding_elements_reject_booleans_and_nonfinite_values(self):
-        document = load_example("Documentos")[0]
+        document = load_example("Chunks_Documentos")[0]
         document.pop("_id")
         for value in (True, float("nan"), float("inf")):
             with self.subTest(value=value), self.assertRaises(ValidationError):
-                DocumentoEntradaDTO.model_validate({**document, "embedding": [0.1, value]})
+                DocumentoChunkEntradaDTO.model_validate({**document, "embedding": [0.1, value]})
 
     def test_dates_are_normalized_to_utc_without_changing_the_instant(self):
         document = load_example("Usuarios")
