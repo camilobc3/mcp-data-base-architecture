@@ -9,6 +9,8 @@
       "url_storage",
       "mime_type",
       "etiquetas",
+      "embedding_imagen",
+      "embedding_texto",
       "metadata"
     ],
     "properties": {
@@ -37,6 +39,26 @@
         "bsonType": "array",
         "items": {
           "bsonType": "string"
+        }
+      },
+      "embedding_imagen": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": [
+            "double",
+            "int",
+            "long"
+          ]
+        }
+      },
+      "embedding_texto": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": [
+            "double",
+            "int",
+            "long"
+          ]
         }
       },
       "metadata": {

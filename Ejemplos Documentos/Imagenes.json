@@ -11,6 +11,8 @@
     "estacion",
     "infraestructura"
   ],
+  "embedding_imagen": [0.104, -0.052, 0.881, -0.231, 0.012],
+  "embedding_texto": [0.098, -0.048, 0.850, -0.210, 0.005],
   "metadata": {
     "modalidad": "teleferico",
     "tipo_dano": "corrosion_y_vandalismo_estructura",

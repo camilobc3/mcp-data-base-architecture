@@ -169,6 +169,8 @@ tipos:
     url_storage: str
     mime_type: str
     etiquetas: str[]
+    embedding_imagen: float[]
+    embedding_texto: float[]
     metadata: ImagenMetadata
   Evaluacion:
     _id: int
