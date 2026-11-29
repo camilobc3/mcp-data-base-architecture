@@ -9,10 +9,6 @@
       "url_storage",
       "mime_type",
       "etiquetas",
-      "embedding_imagen",
-      "embedding_texto",
-      "modelo_embedding",
-      "fecha_ingesta",
       "metadata"
     ],
     "properties": {
@@ -43,42 +39,23 @@
           "bsonType": "string"
         }
       },
-      "embedding_imagen": {
-        "bsonType": "array",
-        "items": {
-          "bsonType": [
-            "double",
-            "int",
-            "long"
-          ]
-        }
-      },
-      "embedding_texto": {
-        "bsonType": "array",
-        "items": {
-          "bsonType": [
-            "double",
-            "int",
-            "long"
-          ]
-        }
-      },
-      "modelo_embedding": {
-        "bsonType": "string"
-      },
-      "fecha_ingesta": {
-        "bsonType": "date"
-      },
       "metadata": {
         "bsonType": "object",
         "required": [
-          "estacion_id",
+          "modalidad",
+          "tipo_dano",
+          "vehiculo_id",
           "mantenimiento_id",
-          "resolucion",
-          "tamanio_kb"
+          "estacion_id"
         ],
         "properties": {
-          "estacion_id": {
+          "modalidad": {
+            "bsonType": "string"
+          },
+          "tipo_dano": {
+            "bsonType": "string"
+          },
+          "vehiculo_id": {
             "bsonType": [
               "int",
               "long",
@@ -92,13 +69,11 @@
               "null"
             ]
           },
-          "resolucion": {
-            "bsonType": "string"
-          },
-          "tamanio_kb": {
+          "estacion_id": {
             "bsonType": [
               "int",
-              "long"
+              "long",
+              "null"
             ]
           }
         },

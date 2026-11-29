@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from datetime import datetime
 
 from models.entity.embebidos.imagen_metadata import ImagenMetadata
 
@@ -13,8 +12,4 @@ class ImagenEntity:
     url_storage: str
     mime_type: str
     etiquetas: list[str]
-    embedding_imagen: list[float]
-    embedding_texto: list[float]
-    modelo_embedding: str
-    fecha_ingesta: datetime
     metadata: ImagenMetadata

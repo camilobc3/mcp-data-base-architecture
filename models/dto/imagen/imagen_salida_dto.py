@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from pydantic import Field
 
 from models.dto.common_dto import DTOBase
@@ -14,8 +12,4 @@ class ImagenSalidaDTO(DTOBase):
     url_storage: str
     mime_type: str
     etiquetas: list[str]
-    embedding_imagen: list[float]
-    embedding_texto: list[float]
-    modelo_embedding: str
-    fecha_ingesta: datetime
     metadata: ImagenMetadataSalidaDTO

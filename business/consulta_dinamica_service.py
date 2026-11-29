@@ -154,6 +154,8 @@ tipos:
     titulo_seccion: str
     tipo_documento: str
     modalidad: str
+    estrategia_chunking: str
+    modelo_embedding: str
     tipo_dano_relacionado: str | null
     vehiculo_id: int | null
     estacion_id: int | null
@@ -167,10 +169,6 @@ tipos:
     url_storage: str
     mime_type: str
     etiquetas: str[]
-    embedding_imagen: float[]
-    embedding_texto: float[]
-    modelo_embedding: str
-    fecha_ingesta: datetime
     metadata: ImagenMetadata
   Evaluacion:
     _id: int
@@ -284,10 +282,11 @@ tipos:
     imagen_id: int
     codigo_imagen: str
   ImagenMetadata:
-    estacion_id: int | null
+    modalidad: str
+    tipo_dano: str
+    vehiculo_id: int | null
     mantenimiento_id: int | null
-    resolucion: str
-    tamanio_kb: int
+    estacion_id: int | null
   Metricas:
     faithfulness: float
     answer_relevancy: float

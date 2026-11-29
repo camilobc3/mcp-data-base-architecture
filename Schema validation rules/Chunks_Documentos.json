@@ -9,6 +9,8 @@
       "titulo_seccion",
       "tipo_documento",
       "modalidad",
+      "estrategia_chunking",
+      "modelo_embedding",
       "tipo_dano_relacionado",
       "vehiculo_id",
       "estacion_id",
@@ -35,6 +37,12 @@
         "bsonType": "string"
       },
       "modalidad": {
+        "bsonType": "string"
+      },
+      "estrategia_chunking": {
+        "bsonType": "string"
+      },
+      "modelo_embedding": {
         "bsonType": "string"
       },
       "tipo_dano_relacionado": {

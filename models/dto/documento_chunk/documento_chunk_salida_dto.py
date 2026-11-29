@@ -11,6 +11,8 @@ class DocumentoChunkSalidaDTO(DTOBase):
     titulo_seccion: str
     tipo_documento: str
     modalidad: str
+    estrategia_chunking: str
+    modelo_embedding: str
     tipo_dano_relacionado: str | None
     vehiculo_id: int | None
     estacion_id: int | None

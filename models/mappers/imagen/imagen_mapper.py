@@ -15,10 +15,6 @@ class ImagenMapper:
             url_storage=dto.url_storage,
             mime_type=dto.mime_type,
             etiquetas=dto.etiquetas,
-            embedding_imagen=dto.embedding_imagen,
-            embedding_texto=dto.embedding_texto,
-            modelo_embedding=dto.modelo_embedding,
-            fecha_ingesta=dto.fecha_ingesta,
             metadata=ImagenMetadataMapper.toEntity(dto.metadata),
         )
 
@@ -34,10 +30,6 @@ class ImagenMapper:
             url_storage=entity.url_storage,
             mime_type=entity.mime_type,
             etiquetas=entity.etiquetas,
-            embedding_imagen=entity.embedding_imagen,
-            embedding_texto=entity.embedding_texto,
-            modelo_embedding=entity.modelo_embedding,
-            fecha_ingesta=entity.fecha_ingesta,
             metadata=ImagenMetadataMapper.toResponseDTO(entity.metadata),
         )
 

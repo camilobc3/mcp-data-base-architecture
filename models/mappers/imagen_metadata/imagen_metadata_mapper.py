@@ -11,19 +11,21 @@ class ImagenMetadataMapper:
     @staticmethod
     def toEntity(dto: ImagenMetadataEntradaDTO) -> ImagenMetadata:
         return ImagenMetadata(
-            estacion_id=dto.estacion_id,
+            modalidad=dto.modalidad,
+            tipo_dano=dto.tipo_dano,
+            vehiculo_id=dto.vehiculo_id,
             mantenimiento_id=dto.mantenimiento_id,
-            resolucion=dto.resolucion,
-            tamanio_kb=dto.tamanio_kb,
+            estacion_id=dto.estacion_id,
         )
 
     @staticmethod
     def toResponseDTO(entity: ImagenMetadata) -> ImagenMetadataSalidaDTO:
         return ImagenMetadataSalidaDTO(
-            estacion_id=entity.estacion_id,
+            modalidad=entity.modalidad,
+            tipo_dano=entity.tipo_dano,
+            vehiculo_id=entity.vehiculo_id,
             mantenimiento_id=entity.mantenimiento_id,
-            resolucion=entity.resolucion,
-            tamanio_kb=entity.tamanio_kb,
+            estacion_id=entity.estacion_id,
         )
 
     @staticmethod
