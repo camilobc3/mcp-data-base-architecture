@@ -79,3 +79,10 @@ websockets==16.0
 zipp==3.23.1
 pymongo==4.15.3
 
+# Vectorizacion / chunking / RAG (Integrante 1)
+nltk==3.9.1
+numpy==2.2.6
+pillow==11.3.0
+sentence-transformers==5.1.2
+torch==2.8.0
+transformers==4.56.2

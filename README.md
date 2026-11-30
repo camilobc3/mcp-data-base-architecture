@@ -11,6 +11,7 @@ incluye ademas `consultar_usuarios` con un filtro JSON de MongoDB.
 - `business/`: validaciones, relaciones, snapshots e IDs mediante contadores.
 - `data/`: repositorios MongoDB y conversion entre documentos y entidades.
 - `models/`: entidades, DTOs de entrada/salida/actualizacion y mappers.
+- `scripts/vectorial/`: comandos de carga de datos vectoriales y reparacion de metadatos.
 
 Las actualizaciones reemplazan el recurso completo, no son parches parciales.
 Los listados aceptan `limit=100` y `offset=0`. Las relaciones se reciben como
@@ -42,6 +43,27 @@ son `MONGO_URI=mongodb://localhost:27017`, `MONGO_DATABASE=TransMasivo` y
 `MCP_PORT=9000`. Los timeouts en milisegundos son
 `MONGO_SERVER_SELECTION_TIMEOUT_MS=5000`, `MONGO_QUERY_TIMEOUT_MS=5000` y
 `MONGO_SOCKET_TIMEOUT_MS=10000`.
+
+Para embeddings CPU en Windows, si PyTorch falla al importar con
+`No module named 'torch._C'`, reinstala la rueda CPU oficial:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip uninstall -y torch
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0"
+```
+
+Los comandos vectoriales se ejecutan como módulos desde la raiz del proyecto.
+Los archivos de datos (`raw_documents.json` y `raw_images.json`) no se incluyen
+en Git y deben estar disponibles localmente:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.cargar_dataset_vectorial --validate-only
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.cargar_dataset_vectorial --images-only --apply
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.reparar_metadatos_chunks
+```
+
+El reparador solo muestra una vista previa; agrega `--apply` para guardar sus
+cambios en MongoDB.
 
 **Conexion MCP**
 El transporte es HTTP (Streamable HTTP), con endpoint

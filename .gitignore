@@ -174,5 +174,7 @@ pyrightconfig.json
 
 datos_carga_transmasivo.json
 cargar_datos_muestra.py
+raw_images.json
+raw_documents.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
