@@ -3,6 +3,7 @@
 from fastmcp import FastMCP
 
 from business.consulta_dinamica_service import ConsultaDinamicaService
+from business.vector_search_service import VectorSearchService
 from data.gemini_client import GeminiClient
 from data.mongo_repository import MongoRepository
 
@@ -12,8 +13,10 @@ mcp = FastMCP("transmasivo")
 consulta_dinamica_service = ConsultaDinamicaService(
     generador=GeminiClient(), repository=MongoRepository("usuarios")
 )
+vector_search_service = VectorSearchService()
 
 from .controllers import conductor_controller  # noqa: E402,F401
+from .controllers import busqueda_vectorial_controller  # noqa: E402,F401
 from .controllers import estacion_controller  # noqa: E402,F401
 from .controllers import mantenimiento_controller  # noqa: E402,F401
 from .controllers import mecanico_controller  # noqa: E402,F401

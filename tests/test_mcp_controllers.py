@@ -33,8 +33,12 @@ REFERENCES = {
     "turno": ("conductor", "vehiculo", "ruta"),
     "mantenimiento": ("vehiculo", "mecanico"),
 }
-
-
+VECTOR_TOOLS = {
+    "buscar_documentos",
+    "buscar_imagenes_por_texto",
+    "buscar_imagenes_similares",
+    "buscar_texto_por_imagen",
+}
 def tool_arguments(folder, function):
     result = {}
     for name, parameter in inspect.signature(function).parameters.items():
@@ -79,19 +83,23 @@ class MCPControllersTest(unittest.TestCase):
 
     def controller_tools(self):
         for tool in self.tools:
-            if tool.name.startswith("consultar_dinamicamente_"):
-                continue  # El flujo compartido se verifica en test_consulta_dinamica.
+            if (
+                tool.name.startswith("consultar_dinamicamente_")
+                or tool.name in VECTOR_TOOLS
+            ):
+                continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
             yield folder, self.modules[folder], tool
 
-    def test_all_73_tools_are_registered_once_from_the_new_modules(self):
+    def test_all_78_tools_are_registered_once_from_the_new_modules(self):
         expected = {"consultar_usuarios"}
         for folder, (plural, _) in CONTROLLERS.items():
             expected.update({f"crear_{folder}", f"listar_{plural}", f"obtener_{folder}",
                              f"actualizar_{folder}", f"eliminar_{folder}",
                              f"consultar_dinamicamente_{folder}"})
-        self.assertEqual(len(self.tools), 73)
-        self.assertEqual({tool.name for tool in self.tools}, expected)
+        expected_tools = expected | VECTOR_TOOLS
+        self.assertEqual(len(self.tools), 77)
+        self.assertEqual({tool.name for tool in self.tools}, expected_tools)
         definitions = []
         for folder, module in self.modules.items():
             self.assertIs(module.mcp, self.orchestrator.mcp)
@@ -103,7 +111,16 @@ class MCPControllersTest(unittest.TestCase):
         self.assertEqual(set(definitions), expected)
         compatibility = importlib.import_module("presentation.mcp.tools")
         self.assertIs(compatibility.mcp, self.orchestrator.mcp)
-        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 73)
+        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 77)
+
+    def test_vector_tools_are_registered_read_only_with_typed_results(self):
+        vector_tools = {tool.name: tool for tool in self.tools if tool.name in VECTOR_TOOLS}
+        self.assertEqual(set(vector_tools), VECTOR_TOOLS)
+        for name, tool in vector_tools.items():
+            with self.subTest(tool=name):
+                self.assertIs(tool.annotations.readOnlyHint, True)
+                self.assertIs(tool.annotations.destructiveHint, False)
+                self.assertIsNotNone(tool.output_schema)
 
     def test_all_tools_delegate_the_original_dto_and_id_to_the_service(self):
         for folder, module, tool in self.controller_tools():

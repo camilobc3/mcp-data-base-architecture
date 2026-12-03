@@ -180,11 +180,21 @@ class DynamicRepositoryTest(unittest.TestCase):
                 self.database.__getitem__.assert_called_with(physical_name)
                 self.database.__getitem__.reset_mock()
 
-    def test_aggregate_preserves_calculation_and_appends_final_limit(self):
-        group = {"$group": {"_id": "$forma_pago", "monto_total": {"$sum": "$monto"}}}
-        self.query(coleccion="recargas", operacion="aggregate", pipeline=[group], limite=500)
+    def test_aggregate_preserves_standard_stages_and_appends_final_limit(self):
+        pipeline = [
+            {"$match": {"estado": "ACTIVA"}},
+            {"$lookup": {
+                "from": "usuarios",
+                "localField": "tarjeta.usuario_id",
+                "foreignField": "_id",
+                "as": "usuario",
+            }},
+            {"$group": {"_id": "$forma_pago", "monto_total": {"$sum": "$monto"}}},
+            {"$project": {"_id": 1, "monto_total": 1}},
+        ]
+        self.query(coleccion="recargas", operacion="aggregate", pipeline=pipeline, limite=500)
         self.collection.aggregate.assert_called_once_with(
-            [group, {"$limit": 100}], maxTimeMS=5000, allowDiskUse=False
+            [*pipeline, {"$limit": 100}], maxTimeMS=5000, allowDiskUse=False
         )
 
     @patch.dict(os.environ, {"MONGO_USUARIOS_COLLECTION": "Personas"})

@@ -4,7 +4,8 @@ Proyecto academico con arquitectura por capas y persistencia MongoDB. Expone
 61 tools MCP para 12 dominios: usuario, vendedor, conductor, mecanico, estacion,
 vehiculo, ruta, tarjeta, recarga, uso de tarjeta, turno y mantenimiento.
 Cada dominio ofrece crear, listar, obtener, actualizar y eliminar; usuario
-incluye ademas `consultar_usuarios` con un filtro JSON de MongoDB.
+incluye ademas `consultar_usuarios` con un filtro JSON de MongoDB. Hay cuatro
+tools adicionales de búsqueda vectorial.
 
 **Arquitectura**
 - `presentation/mcp/controllers/`: contratos y tools MCP registrados por `orchestrator.py`.
@@ -65,6 +66,74 @@ en Git y deben estar disponibles localmente:
 El reparador solo muestra una vista previa; agrega `--apply` para guardar sus
 cambios en MongoDB.
 
+### Índices y búsqueda vectorial
+
+Las búsquedas usan las colecciones y entidades de este repositorio, no los
+nombres del notebook de clase:
+
+- `chunks_documentos.embedding`: 384 dimensiones, similitud `cosine`. El índice
+  actual `vs_chunks_documentos_embedding` corresponde al índice solicitado para
+  documentos; sus
+  filtros reales son `estrategia_chunking`, `vehiculo_id`, `estacion_id`,
+  `tipo_dano_relacionado`, `tipo_documento` y `modalidad`.
+- `imagenes`: un único índice Vector Search llamado `vs_imagenes_embedding_imagen`
+  incluye los dos campos vectoriales (`embedding_imagen` y `embedding_texto`,
+  ambos de 512 dimensiones y `cosine`) para no consumir dos espacios de índice.
+  Los filtros existentes están en `metadata.vehiculo_id`,
+  `metadata.mantenimiento_id`, `metadata.estacion_id` y `metadata.tipo_dano`.
+- También se puede crear un índice de texto MongoDB sobre
+  `chunks_documentos.contenido_chunk`. Este no reemplaza el Vector Search.
+
+El esquema actual **no tiene** `metadata.vehiculo_id` en chunks ni los campos
+`metadata.tipo_vehiculo`, `metadata.modo_transporte`, `vigencia`, `fecha`,
+`idioma` o `contenido_texto` para documentos. Por tanto, el provisionador no
+crea filtros o índices tradicionales con esos nombres heredados: en modo de
+verificación informa si existen en `chunks_documentos` o `documentos_originales`.
+El índice compuesto `{fecha: 1, idioma: 1}` requiere primero añadir esos campos
+al modelo y a los datos si sigue siendo un requisito. No se debe crear sobre
+campos que la aplicación no escribe.
+
+Configura `MONGO_CHUNKS_VECTOR_INDEX` y `MONGO_IMAGENES_VECTOR_INDEX` en `.env`
+con los nombres exactos que aparecen en Atlas. El comando siguiente solo
+verifica; no crea ni modifica índices:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.gestionar_indices
+```
+
+Si la verificación confirma que faltan índices, créalos explícitamente con:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.gestionar_indices --apply
+```
+
+El script no reemplaza ni elimina índices existentes. Si encuentra una
+definición equivalente con otro nombre, informa el nombre para que se configure
+en `.env` en vez de crear un duplicado. Atlas debe mostrar los Search Indexes
+como `READY`; una cuenta sin espacio disponible para Search Indexes no podrá
+crear los que falten.
+
+El MCP registra estas tools de solo lectura:
+
+- `buscar_documentos`: consulta textual con MiniLM y filtros de chunk soportados
+  por el modelo actual.
+- `buscar_imagenes_por_texto`: consulta CLIP contra `embedding_texto`.
+- `buscar_imagenes_similares`: acepta exactamente uno entre `imagen_id`,
+  `imagen_url` o `ruta_archivo`, y consulta `embedding_imagen`.
+- `buscar_texto_por_imagen`: acepta las mismas fuentes de imagen y consulta
+  `embedding_texto` con el embedding visual CLIP.
+
+El flujo es controller MCP -> `VectorSearchService` -> repositorio de la
+coleccion (`DocumentoChunkRepository` o `ImagenRepository`). Los repositorios
+convierten las proyecciones MongoDB en entidades de resultado y los mappers las
+transforman en DTOs; la obtencion de `embedding_imagen` por ID tambien queda
+encapsulada en `ImagenRepository`.
+
+Las búsquedas devuelven un máximo de 100 resultados y campos de resultado
+tipados, sin incluir los vectores completos. Las URLs de imagen deben resolver
+a una dirección pública; las imágenes remotas y locales tienen un máximo de
+10 MiB.
+
 **Conexion MCP**
 El transporte es HTTP (Streamable HTTP), con endpoint
 `http://localhost:9000/mcp`. No hay API REST de dominio ni endpoints Student.
@@ -105,8 +174,9 @@ como puedo conectar chat gpt a mi mcp con estos pasos:
 
 ## Consultas dinámicas con Gemini
 
-Además de las 61 tools convencionales descritas arriba, se incorporan 12 tools
-`consultar_dinamicamente_<dominio>` (73 tools en total), una en cada controller.
+Además de las 61 tools convencionales y las cuatro tools vectoriales descritas
+arriba, se incorporan 12 tools `consultar_dinamicamente_<dominio>`
+(77 tools en total).
 Todas tienen alcance global de lectura: el dominio del controller no restringe
 la colección consultada. El contexto incluye las 17 colecciones de las entidades,
 sus componentes y snapshots; no incluye colecciones auxiliares como `Contadores`.

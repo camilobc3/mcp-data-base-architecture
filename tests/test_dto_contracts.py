@@ -62,6 +62,9 @@ def get_dto(folder, suffix):
 class DTOContractsTest(unittest.TestCase):
     def test_every_entity_has_input_output_and_matching_summary(self):
         for path in (ROOT / "models" / "entity").rglob("*.py"):
+            if path.parent.name == "busqueda_vectorial":
+                # These are projected read models, not persisted domain entities.
+                continue
             module = importlib.import_module(".".join(path.relative_to(ROOT).with_suffix("").parts))
             for _, entity in inspect.getmembers(module, inspect.isclass):
                 if entity.__module__ != module.__name__ or not is_dataclass(entity):
