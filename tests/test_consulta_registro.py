@@ -149,6 +149,39 @@ class ConsultaRegistroServiceTest(unittest.TestCase):
 
 
 class EvaluacionServiceTest(unittest.TestCase):
+    def test_persists_vector_search_without_generated_answer_as_vectorial(self):
+        repository = MemoryEvaluacionRepository()
+        counter = MagicMock()
+        counter.obtenerSiguienteId.return_value = 97
+        service = EvaluacionService(repository, counter)
+
+        evaluation_id = service.registrar_ejecucion(
+            consulta_id=82,
+            estrategia_chunking="semantic",
+            run_id="vector-search-run",
+            resultados=[vector_result()],
+            respuesta_generada=None,
+            evidencia_suficiente=None,
+            modelo_respuesta=None,
+            tipo_busqueda="VECTORIAL",
+        )
+
+        saved = repository.documents[0]
+        self.assertEqual(evaluation_id, 97)
+        self.assertEqual(saved["tipo_busqueda"], "VECTORIAL")
+        self.assertIsNone(saved["respuesta_generada"])
+        self.assertIsNone(saved["evidencia_suficiente"])
+        self.assertEqual(saved["resultados"][0]["score_similitud"], 0.91)
+        self.assertEqual(
+            service.obtener_id_ejecucion_existente(
+                consulta_id=82,
+                estrategia_chunking="semantic",
+                run_id="vector-search-run",
+                tipo_busqueda="VECTORIAL",
+            ),
+            evaluation_id,
+        )
+
     def test_vector_only_evaluation_does_not_complete_hybrid_run(self):
         repository = MemoryEvaluacionRepository()
         repository.documents.append({

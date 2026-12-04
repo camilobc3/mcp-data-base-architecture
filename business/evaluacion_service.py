@@ -25,13 +25,18 @@ class EvaluacionService:
         self.contador_service = contador_service or contador_para(self.repository)
 
     def obtener_id_ejecucion_existente(
-        self, *, consulta_id: int, estrategia_chunking: str, run_id: str
+        self,
+        *,
+        consulta_id: int,
+        estrategia_chunking: str | None,
+        run_id: str,
+        tipo_busqueda: str = "RAG_HIBRIDA",
     ) -> int | None:
         existing = self.repository.findByRun(
             consulta_id=consulta_id,
             estrategia_chunking=estrategia_chunking,
             run_id=run_id,
-            tipo_busqueda="RAG_HIBRIDA",
+            tipo_busqueda=tipo_busqueda,
         )
         return None if existing is None else existing["_id"]
 
@@ -39,14 +44,15 @@ class EvaluacionService:
         self,
         *,
         consulta_id: int,
-        estrategia_chunking: str,
+        estrategia_chunking: str | None,
         run_id: str,
         resultados: list[
             DocumentoResultadoBusquedaDTO | DocumentoResultadoHibridoDTO
         ],
-        respuesta_generada: str,
+        respuesta_generada: str | None,
         evidencia_suficiente: bool | None,
         modelo_respuesta: str | None,
+        tipo_busqueda: str = "RAG_HIBRIDA",
     ) -> int:
         resultados_embebidos = []
         for ranking, resultado in enumerate(resultados, start=1):
@@ -81,7 +87,7 @@ class EvaluacionService:
             consulta_id=consulta_id,
             estrategia_chunking=estrategia_chunking,
             run_id=run_id,
-            tipo_busqueda="RAG_HIBRIDA",
+            tipo_busqueda=tipo_busqueda,
         )
         evaluacion_id = (
             existing["_id"]
@@ -93,7 +99,7 @@ class EvaluacionService:
             consulta_id=consulta_id,
             estrategia_chunking=estrategia_chunking,
             fecha=datetime.now(timezone.utc),
-            tipo_busqueda="RAG_HIBRIDA",
+            tipo_busqueda=tipo_busqueda,
             run_id=run_id,
             resultados=resultados_embebidos,
             respuesta_generada=respuesta_generada,

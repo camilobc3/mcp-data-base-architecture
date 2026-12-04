@@ -44,7 +44,8 @@ IMAGE_DISPLAY_TOOLS = {
     "buscar_imagenes_similares",
 }
 HYBRID_TOOLS = {"buscar_documentos_hibrida"}
-RAG_TOOLS = {"responder_pregunta_rag"}
+RAG_TOOLS = {"responder_pregunta_rag", "comparar_estrategias_rag"}
+EVALUATION_TOOLS = {"buscar_documentos_y_evaluar"}
 REPORT_TOOLS = {"generar_reporte_cu17"}
 
 
@@ -95,22 +96,33 @@ class MCPControllersTest(unittest.TestCase):
             if (
                 tool.name.startswith("consultar_dinamicamente_")
                 or tool.name in (
-                    VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
+                    VECTOR_TOOLS
+                    | HYBRID_TOOLS
+                    | RAG_TOOLS
+                    | EVALUATION_TOOLS
+                    | REPORT_TOOLS
                 )
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
             yield folder, self.modules[folder], tool
 
-    def test_all_80_tools_are_registered_once_from_the_new_modules(self):
+    def test_all_82_tools_are_registered_once_from_the_new_modules(self):
         expected = {"consultar_usuarios"}
         for folder, (plural, _) in CONTROLLERS.items():
             expected.update({f"crear_{folder}", f"listar_{plural}", f"obtener_{folder}",
                              f"actualizar_{folder}", f"eliminar_{folder}",
                              f"consultar_dinamicamente_{folder}"})
         expected.add("generar_reporte_cu17")
-        expected_tools = expected | VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
-        self.assertEqual(len(self.tools), 80)
+        expected_tools = (
+            expected
+            | VECTOR_TOOLS
+            | HYBRID_TOOLS
+            | RAG_TOOLS
+            | EVALUATION_TOOLS
+            | REPORT_TOOLS
+        )
+        self.assertEqual(len(self.tools), 82)
         self.assertEqual({tool.name for tool in self.tools}, expected_tools)
         definitions = []
         for folder, module in self.modules.items():
@@ -123,7 +135,7 @@ class MCPControllersTest(unittest.TestCase):
         self.assertEqual(set(definitions), expected)
         compatibility = importlib.import_module("presentation.mcp.tools")
         self.assertIs(compatibility.mcp, self.orchestrator.mcp)
-        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 80)
+        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 82)
 
     def test_cu17_report_tool_is_read_only_and_returns_typed_dto(self):
         tool = next(tool for tool in self.tools if tool.name == "generar_reporte_cu17")
@@ -199,6 +211,39 @@ class MCPControllersTest(unittest.TestCase):
                 "estrategia_chunking",
                 "modalidad",
                 "tipo_documento",
+            },
+        )
+
+    def test_rag_comparison_tool_is_registered_read_only_with_typed_result(self):
+        tool = next(
+            tool for tool in self.tools if tool.name == "comparar_estrategias_rag"
+        )
+        self.assertIs(tool.annotations.readOnlyHint, True)
+        self.assertIs(tool.annotations.destructiveHint, False)
+        self.assertIsNotNone(tool.output_schema)
+        self.assertEqual(
+            set(tool.parameters["properties"]),
+            {"pregunta", "limit_documentos", "modalidad", "tipo_documento"},
+        )
+
+    def test_evaluated_vector_search_tool_is_write_enabled_with_typed_result(self):
+        tool = next(
+            tool for tool in self.tools if tool.name == "buscar_documentos_y_evaluar"
+        )
+        self.assertIs(tool.annotations.readOnlyHint, False)
+        self.assertIs(tool.annotations.destructiveHint, False)
+        self.assertIsNotNone(tool.output_schema)
+        self.assertEqual(
+            set(tool.parameters["properties"]),
+            {
+                "query",
+                "limit",
+                "estrategia_chunking",
+                "vehiculo_id",
+                "estacion_id",
+                "tipo_dano_relacionado",
+                "tipo_documento",
+                "modalidad",
             },
         )
 

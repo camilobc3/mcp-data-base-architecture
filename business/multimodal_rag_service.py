@@ -8,9 +8,6 @@ from business.rag_contracts import (
     RAGEvidence,
 )
 from business.vector_search_service import VectorSearchService
-from models.dto.busqueda_vectorial.documento_resultado_dto import (
-    DocumentoResultadoBusquedaDTO,
-)
 from models.dto.busqueda_vectorial.documento_resultado_hibrido_dto import (
     DocumentoResultadoHibridoDTO,
 )
@@ -24,9 +21,7 @@ from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
 @dataclass(frozen=True)
 class RAGExecutionResult:
     respuesta: RespuestaRAGDTO
-    documentos_recuperados: list[
-        DocumentoResultadoBusquedaDTO | DocumentoResultadoHibridoDTO
-    ]
+    documentos_recuperados: list[DocumentoResultadoHibridoDTO]
     imagenes_recuperadas: list[ImagenResultadoBusquedaDTO]
 
 
@@ -169,14 +164,11 @@ class MultimodalRAGService:
 
     @staticmethod
     def _build_evidence(
-        documents: list[
-            DocumentoResultadoBusquedaDTO | DocumentoResultadoHibridoDTO
-        ],
+        documents: list[DocumentoResultadoHibridoDTO],
         images: list[ImagenResultadoBusquedaDTO],
     ) -> list[RAGEvidence]:
         evidence: list[RAGEvidence] = []
         for index, document in enumerate(documents, start=1):
-            is_hybrid = isinstance(document, DocumentoResultadoHibridoDTO)
             metadata = (
                 f"Documento: {document.doc_id}; fragmento: {document.chunk_id}; "
                 f"tipo: {document.tipo_documento}; modalidad: {document.modalidad}; "
@@ -191,11 +183,7 @@ class MultimodalRAGService:
                 identifier=f"{document.doc_id}/{document.chunk_id}",
                 title=document.titulo_seccion,
                 text=f"{metadata}\nContenido: {document.contenido_chunk}",
-                score=(
-                    document.score_hibrido
-                    if is_hybrid
-                    else document.score_similitud
-                ),
+                score=document.score_hibrido,
                 chunk_id=document.chunk_id,
             ))
 

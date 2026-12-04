@@ -15,11 +15,18 @@ from business.multimodal_rag_service import RAGExecutionResult
 from business.usuario_service import UsuarioService
 from data.image_storage_client import DownloadedImage
 from models.dto.busqueda_vectorial.imagen_resultado_dto import ImagenResultadoBusquedaDTO
+from models.dto.busqueda_vectorial.documento_resultado_dto import (
+    DocumentoResultadoBusquedaDTO,
+)
+from models.dto.busqueda_vectorial.documento_resultado_hibrido_dto import (
+    DocumentoResultadoHibridoDTO,
+)
 from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
 from models.dto.reporte_cu17.reporte_cu17_dto import ReporteCU17DTO
 from test_mcp_controllers import (
     CONTROLLERS,
     HYBRID_TOOLS,
+    EVALUATION_TOOLS,
     IMAGE_DISPLAY_TOOLS,
     RAG_TOOLS,
     REPORT_TOOLS,
@@ -49,7 +56,11 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             if (
                 tool.name.startswith("consultar_dinamicamente_")
                 or tool.name
-                in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
+                in VECTOR_TOOLS
+                | HYBRID_TOOLS
+                | RAG_TOOLS
+                | EVALUATION_TOOLS
+                | REPORT_TOOLS
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
@@ -61,9 +72,9 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             for name, value in tool_arguments(folder, tool.fn).items()
         }
 
-    async def test_discovery_preserves_all_80_typed_tools_and_annotations(self):
+    async def test_discovery_preserves_all_82_typed_tools_and_annotations(self):
         tools = await self.client.list_tools()
-        self.assertEqual(len(tools), 80)
+        self.assertEqual(len(tools), 82)
         self.assertEqual({tool.name for tool in tools}, {tool.name for tool in self.tools})
         for tool in tools:
             with self.subTest(tool=tool.name):
@@ -75,7 +86,10 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
                     tool.annotations.readOnlyHint,
                     tool.name.startswith(("listar_", "obtener_", "consultar_"))
                     or tool.name
-                    in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS,
+                    in VECTOR_TOOLS
+                    | HYBRID_TOOLS
+                    | RAG_TOOLS
+                    | REPORT_TOOLS,
                 )
                 if tool.annotations.readOnlyHint:
                     self.assertIn(tool.annotations.destructiveHint, (None, False))
@@ -249,6 +263,157 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             modalidad=None,
             tipo_documento=None,
         )
+
+    async def test_rag_comparison_runs_both_strategies_with_identical_filters(self):
+        module = importlib.import_module("presentation.mcp.controllers.rag_controller")
+        service = MagicMock(spec=["responder_con_evidencia"])
+        documents = [
+            DocumentoResultadoHibridoDTO(
+                documento_id=17,
+                doc_id="DOC-17",
+                chunk_id="DOC-17-SENT-001",
+                titulo_seccion="Frenos",
+                tipo_documento="manual_tecnico",
+                modalidad="bus",
+                estrategia_chunking="sentence_aware",
+                tipo_dano_relacionado=None,
+                vehiculo_id=8,
+                estacion_id=None,
+                contenido_chunk="Inspeccionar el sistema de frenos.",
+                score_vectorial=0.8,
+                posicion_vectorial=1,
+                score_textual=3.0,
+                posicion_textual=1,
+                score_hibrido=0.032,
+            )
+        ]
+        responses = [
+            RespuestaRAGDTO(
+                respuesta="Respuesta sentence-aware [D1].",
+                evidencia_suficiente=True,
+                fuentes=[],
+            ),
+            RespuestaRAGDTO(
+                respuesta="Respuesta semantic [D1].",
+                evidencia_suficiente=True,
+                fuentes=[],
+            ),
+        ]
+        service.responder_con_evidencia.side_effect = [
+            RAGExecutionResult(
+                respuesta=response,
+                documentos_recuperados=documents,
+                imagenes_recuperadas=[],
+            )
+            for response in responses
+        ]
+        registry = MagicMock()
+        arguments = {
+            "pregunta": "¿Qué indica el manual sobre los frenos?",
+            "limit_documentos": 4,
+            "modalidad": "bus",
+            "tipo_documento": "manual_tecnico",
+        }
+
+        with (
+            patch.object(module, "multimodal_rag_service", service),
+            patch.object(module, "consulta_registro_service", registry),
+        ):
+            result = await self.client.call_tool(
+                "comparar_estrategias_rag", arguments, raise_on_error=False
+            )
+
+        self.assertFalse(result.is_error)
+        structured = result.structured_content
+        self.assertEqual(
+            structured["sentence_aware"]["respuesta"]["respuesta"],
+            "Respuesta sentence-aware [D1].",
+        )
+        self.assertEqual(
+            structured["semantic"]["respuesta"]["respuesta"],
+            "Respuesta semantic [D1].",
+        )
+        self.assertEqual(
+            [call.kwargs["estrategia_chunking"] for call in
+             service.responder_con_evidencia.call_args_list],
+            ["sentence_aware", "semantic"],
+        )
+        for call in service.responder_con_evidencia.call_args_list:
+            self.assertEqual(
+                call.args,
+                ("¿Qué indica el manual sobre los frenos?",),
+            )
+            self.assertEqual(call.kwargs["limit_documentos"], 4)
+            self.assertEqual(call.kwargs["limit_imagenes"], 0)
+            self.assertEqual(call.kwargs["modalidad"], "bus")
+            self.assertEqual(call.kwargs["tipo_documento"], "manual_tecnico")
+        self.assertEqual(registry.registrar_busqueda_documental.call_count, 2)
+
+    async def test_vector_search_tool_persists_evaluation(self):
+        module = importlib.import_module(
+            "presentation.mcp.controllers.busqueda_vectorial_controller"
+        )
+        vector_service = MagicMock(spec=["buscar_documentos"])
+        consulta_service = MagicMock()
+        consulta_service.registrar_busqueda_documental.return_value = 71
+        eval_service = MagicMock()
+        eval_service.registrar_ejecucion.return_value = 91
+        document = DocumentoResultadoBusquedaDTO(
+            documento_id=17,
+            doc_id="DOC-17",
+            chunk_id="DOC-17-SEM-002",
+            titulo_seccion="Frenos",
+            tipo_documento="manual_tecnico",
+            modalidad="bus",
+            estrategia_chunking="semantic",
+            tipo_dano_relacionado=None,
+            vehiculo_id=8,
+            estacion_id=None,
+            contenido_chunk="Inspeccionar el sistema de frenos.",
+            score_similitud=0.91,
+        )
+        vector_service.buscar_documentos.return_value = [document]
+        arguments = {
+            "query": "¿Qué indica el manual sobre los frenos?",
+            "limit": 4,
+            "estrategia_chunking": "semantic",
+            "vehiculo_id": 8,
+            "modalidad": "bus",
+            "tipo_documento": "manual_tecnico",
+        }
+
+        with (
+            patch.object(module, "vector_search_service", vector_service),
+            patch.object(module, "consulta_registro_service", consulta_service),
+            patch.object(module, "evaluacion_service", eval_service),
+        ):
+            result = await self.client.call_tool(
+                "buscar_documentos_y_evaluar", arguments, raise_on_error=False
+            )
+
+        self.assertFalse(result.is_error)
+        structured = result.structured_content
+        self.assertEqual(structured["tipo_busqueda"], "VECTORIAL")
+        self.assertEqual(structured["consulta_id"], 71)
+        self.assertEqual(structured["evaluacion_id"], 91)
+        self.assertEqual(structured["resultados"][0]["score_similitud"], 0.91)
+        vector_service.buscar_documentos.assert_called_once_with(
+            "¿Qué indica el manual sobre los frenos?",
+            limit=4,
+            estrategia_chunking="semantic",
+            vehiculo_id=8,
+            estacion_id=None,
+            tipo_dano_relacionado=None,
+            tipo_documento="manual_tecnico",
+            modalidad="bus",
+        )
+        eval_call = eval_service.registrar_ejecucion.call_args.kwargs
+        self.assertEqual(eval_call["consulta_id"], 71)
+        self.assertEqual(eval_call["tipo_busqueda"], "VECTORIAL")
+        self.assertEqual(eval_call["resultados"], [document])
+        self.assertIsNone(eval_call["respuesta_generada"])
+        self.assertIsNone(eval_call["evidencia_suficiente"])
+        self.assertIsNone(eval_call["modelo_respuesta"])
 
     async def test_cu17_report_tool_returns_structured_typed_output(self):
         module = importlib.import_module(

@@ -1,11 +1,15 @@
 from collections.abc import Callable
 from time import perf_counter
 from typing import Annotated, TypeVar
+from uuid import uuid4
 
 from fastmcp.utilities.types import Image
 from pydantic import Field
 
 from models.dto.busqueda_vectorial.documento_resultado_dto import DocumentoResultadoBusquedaDTO
+from models.dto.busqueda_vectorial.busqueda_documentos_evaluada_dto import (
+    BusquedaDocumentosEvaluadaDTO,
+)
 from models.dto.busqueda_vectorial.documento_resultado_hibrido_dto import (
     DocumentoResultadoHibridoDTO,
 )
@@ -15,6 +19,7 @@ from models.dto.tipos_dto import BsonInt
 from ..errors import manejar_errores_mcp
 from ..orchestrator import (
     consulta_registro_service,
+    evaluacion_service,
     imagen_visual_service,
     mcp,
     vector_search_service,
@@ -178,6 +183,80 @@ def buscar_documentos(
             tipo_documento=tipo_documento,
             modalidad=modalidad,
         ),
+    )
+
+
+@mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": False})
+@manejar_errores_mcp
+def buscar_documentos_y_evaluar(
+    query: str,
+    limit: VectorLimit = 5,
+    estrategia_chunking: str | None = None,
+    vehiculo_id: BsonInt | None = None,
+    estacion_id: BsonInt | None = None,
+    tipo_dano_relacionado: str | None = None,
+    tipo_documento: str | None = None,
+    modalidad: str | None = None,
+) -> BusquedaDocumentosEvaluadaDTO:
+    """Busca chunks por similitud vectorial y guarda la ejecución en evaluaciones."""
+    parametros = {
+        "limit": limit,
+        "estrategia_chunking": estrategia_chunking,
+        "vehiculo_id": vehiculo_id,
+        "estacion_id": estacion_id,
+        "tipo_dano_relacionado": tipo_dano_relacionado,
+        "tipo_documento": tipo_documento,
+        "modalidad": modalidad,
+    }
+    inicio = perf_counter()
+    try:
+        resultados = vector_search_service.buscar_documentos(
+            query,
+            limit=limit,
+            estrategia_chunking=estrategia_chunking,
+            vehiculo_id=vehiculo_id,
+            estacion_id=estacion_id,
+            tipo_dano_relacionado=tipo_dano_relacionado,
+            tipo_documento=tipo_documento,
+            modalidad=modalidad,
+        )
+    except Exception:
+        _registrar_fallo(
+            tipo_consulta="VECTORIAL_TEXTO",
+            herramienta="buscar_documentos_y_evaluar",
+            pregunta=query,
+            parametros=parametros,
+            inicio=inicio,
+        )
+        raise
+
+    duracion_ms = round((perf_counter() - inicio) * 1000)
+    consulta_id = consulta_registro_service.registrar_busqueda_documental(
+        tipo_consulta="VECTORIAL_TEXTO",
+        herramienta="buscar_documentos_y_evaluar",
+        pregunta=query,
+        parametros=parametros,
+        estrategia_chunking=estrategia_chunking,
+        resultados=resultados,
+        duracion_ms=duracion_ms,
+    )
+    run_id = uuid4().hex
+    evaluacion_id = evaluacion_service.registrar_ejecucion(
+        consulta_id=consulta_id,
+        estrategia_chunking=estrategia_chunking,
+        run_id=run_id,
+        resultados=resultados,
+        respuesta_generada=None,
+        evidencia_suficiente=None,
+        modelo_respuesta=None,
+        tipo_busqueda="VECTORIAL",
+    )
+    return BusquedaDocumentosEvaluadaDTO(
+        tipo_busqueda="VECTORIAL",
+        run_id=run_id,
+        consulta_id=consulta_id,
+        evaluacion_id=evaluacion_id,
+        resultados=resultados,
     )
 
 

@@ -155,6 +155,19 @@ El MCP registra estas tools de solo lectura:
   por el modelo actual.
 - `buscar_documentos_hibrida`: combina búsqueda léxica y vectorial de chunks
   mediante RRF y devuelve ambas puntuaciones más la puntuación fusionada.
+- `buscar_documentos_y_evaluar`: ejecuta una búsqueda vectorial y además guarda
+  sus chunks, scores y ranking en `evaluaciones`. Devuelve `consulta_id`,
+  `evaluacion_id` y `run_id` para localizar los registros. No genera respuesta
+  con Groq, por lo que `respuesta_generada` y `evidencia_suficiente` quedan en
+  `null`. Esta herramienta escribe en la base de datos; usa `buscar_documentos`
+  si solo necesitas consultar sin crear una evaluación.
+- `comparar_estrategias_rag`: ejecuta la misma pregunta por separado con
+  `sentence_aware` y `semantic`, usando el mismo top-k y filtros. Devuelve para
+  cada estrategia la respuesta generada y los chunks recuperados con sus scores.
+  Es una comparación textual (sin imágenes) para aislar la estrategia de
+  chunking; realiza dos solicitudes a Groq. El MCP no declara un ganador ni
+  calcula Recall@k/nDCG: la respuesta de cada estrategia y su evidencia quedan
+  disponibles para inspección, y cada ejecución se registra en `consultas`.
 - `buscar_imagenes_por_texto`: consulta CLIP contra `embedding_texto` y devuelve
   cada resultado junto con su imagen como contenido MCP nativo.
 - `buscar_imagenes_similares`: acepta exactamente uno entre `imagen_id`,
@@ -217,7 +230,7 @@ esperado. La tool `responder_pregunta_rag` acepta `pregunta`,
 ### Registro de consultas y benchmark CP
 
 Las herramientas MCP `consultar_dinamicamente_*`, las búsquedas vectoriales y
-híbridas, y `responder_pregunta_rag` registran cada ejecución en `consultas`,
+híbridas, `responder_pregunta_rag` y `comparar_estrategias_rag` registran cada ejecución en `consultas`,
 incluyendo herramienta, parámetros, estado, duración, cantidad de resultados y
 la evidencia devuelta cuando aplica. Las fallidas también se registran con
 estado `FALLIDA`. En búsquedas por imagen se guarda el tipo de origen, no la ruta
@@ -331,9 +344,10 @@ como puedo conectar chat gpt a mi mcp con estos pasos:
 ## Consultas dinámicas con Gemini
 
 Además de las 61 tools convencionales, las cuatro tools vectoriales, la tool
-híbrida `buscar_documentos_hibrida`, la tool RAG `responder_pregunta_rag` y la
-tool CU-17 `generar_reporte_cu17`, se incorporan 12 tools
-`consultar_dinamicamente_<dominio>` (80 tools en total).
+híbrida `buscar_documentos_hibrida`, las tools RAG `responder_pregunta_rag` y
+`comparar_estrategias_rag`, `buscar_documentos_y_evaluar`, y la tool CU-17
+`generar_reporte_cu17`, se incorporan 12 tools
+`consultar_dinamicamente_<dominio>` (82 tools en total).
 Todas tienen alcance global de lectura: el dominio del controller no restringe
 la colección consultada. El contexto incluye las 17 colecciones de las entidades,
 sus componentes y snapshots; no incluye colecciones auxiliares como `Contadores`.

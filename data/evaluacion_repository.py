@@ -24,7 +24,7 @@ class EvaluacionRepository(MongoRepository):
         self,
         *,
         consulta_id: int,
-        estrategia_chunking: str,
+        estrategia_chunking: str | None,
         run_id: str,
         tipo_busqueda: str,
     ) -> dict[str, Any] | None:
