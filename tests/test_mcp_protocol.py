@@ -1,19 +1,25 @@
 import asyncio
+import base64
 import importlib
 import inspect
+from io import BytesIO
 import threading
 import unittest
 from datetime import date, datetime, timezone
 from unittest.mock import MagicMock, patch
 
 from fastmcp import Client
+from PIL import Image as PILImage
 
 from business.usuario_service import UsuarioService
+from data.image_storage_client import DownloadedImage
+from models.dto.busqueda_vectorial.imagen_resultado_dto import ImagenResultadoBusquedaDTO
 from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
 from models.dto.reporte_cu17.reporte_cu17_dto import ReporteCU17DTO
 from test_mcp_controllers import (
     CONTROLLERS,
     HYBRID_TOOLS,
+    IMAGE_DISPLAY_TOOLS,
     RAG_TOOLS,
     REPORT_TOOLS,
     VECTOR_TOOLS,
@@ -41,7 +47,8 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
         for tool in self.tools:
             if (
                 tool.name.startswith("consultar_dinamicamente_")
-                or tool.name in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
+                or tool.name
+                in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
@@ -59,17 +66,121 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({tool.name for tool in tools}, {tool.name for tool in self.tools})
         for tool in tools:
             with self.subTest(tool=tool.name):
-                self.assertIsNotNone(tool.outputSchema)
+                if tool.name in IMAGE_DISPLAY_TOOLS:
+                    self.assertIsNone(tool.outputSchema)
+                else:
+                    self.assertIsNotNone(tool.outputSchema)
                 self.assertIs(
                     tool.annotations.readOnlyHint,
                     tool.name.startswith(("listar_", "obtener_", "consultar_"))
-                    or tool.name in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS,
+                    or tool.name
+                    in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS,
                 )
                 if tool.annotations.readOnlyHint:
                     self.assertIn(tool.annotations.destructiveHint, (None, False))
                 else:
                     self.assertIs(tool.annotations.destructiveHint,
                                   tool.name.startswith(("actualizar_", "eliminar_")))
+
+    async def test_existing_image_search_tools_return_inline_images(self):
+        module = importlib.import_module("presentation.mcp.controllers.busqueda_vectorial_controller")
+        image = ImagenResultadoBusquedaDTO(
+            imagen_id=20003,
+            codigo_imagen="IMG-003",
+            titulo="Daño estructural en estación",
+            descripcion="Corrosión visible en la estructura.",
+            url_storage="https://images.example/image.png",
+            mime_type="image/png",
+            etiquetas=["corrosion"],
+            metadata={
+                "modalidad": "teleferico",
+                "tipo_dano": "corrosion",
+                "vehiculo_id": None,
+                "mantenimiento_id": None,
+                "estacion_id": 28,
+            },
+            score_similitud=0.91,
+        )
+        buffer = BytesIO()
+        PILImage.new("RGB", (2, 2), color=(20, 40, 60)).save(buffer, format="PNG")
+        image_bytes = buffer.getvalue()
+        cases = (
+            ("buscar_imagenes_por_texto", "buscar_imagenes_por_texto", {"texto": "bus", "limit": 1}),
+            ("buscar_imagenes_similares", "buscar_imagenes_similares", {"imagen_id": 22, "limit": 1}),
+        )
+
+        for tool_name, service_method, arguments in cases:
+            with self.subTest(tool=tool_name):
+                service = MagicMock(spec=[service_method])
+                getattr(service, service_method).return_value = [image]
+                visual_service = MagicMock(spec=["adjuntar_imagenes"])
+                visual_service.adjuntar_imagenes.return_value = [
+                    (image, DownloadedImage(data=image_bytes, format="png"))
+                ]
+
+                with (
+                    patch.object(module, "vector_search_service", service),
+                    patch.object(module, "imagen_visual_service", visual_service),
+                ):
+                    result = await self.client.call_tool(
+                        tool_name,
+                        arguments,
+                        raise_on_error=False,
+                    )
+
+                self.assertFalse(result.is_error)
+                self.assertEqual([item.type for item in result.content], ["text", "image"])
+                self.assertIn("IMG-003", result.content[0].text)
+                self.assertIn("0.9100", result.content[0].text)
+                self.assertNotIn(image.url_storage, result.content[0].text)
+                self.assertIsNone(result.structured_content)
+                self.assertEqual(result.content[1].mimeType, "image/png")
+                self.assertEqual(base64.b64decode(result.content[1].data), image_bytes)
+                getattr(service, service_method).assert_called_once()
+                visual_service.adjuntar_imagenes.assert_called_once_with([image])
+
+    async def test_text_by_image_returns_descriptions_without_image_blocks(self):
+        module = importlib.import_module("presentation.mcp.controllers.busqueda_vectorial_controller")
+        image = ImagenResultadoBusquedaDTO(
+            imagen_id=20003,
+            codigo_imagen="IMG-003",
+            titulo="Daño estructural en estación",
+            descripcion="Corrosión visible en la estructura.",
+            url_storage="https://images.example/image.png",
+            mime_type="image/png",
+            etiquetas=["corrosion"],
+            metadata={
+                "modalidad": "teleferico",
+                "tipo_dano": "corrosion",
+                "vehiculo_id": None,
+                "mantenimiento_id": None,
+                "estacion_id": 28,
+            },
+            score_similitud=0.91,
+        )
+        service = MagicMock(spec=["buscar_texto_por_imagen"])
+        service.buscar_texto_por_imagen.return_value = [image]
+        visual_service = MagicMock(spec=["adjuntar_imagenes"])
+
+        with (
+            patch.object(module, "vector_search_service", service),
+            patch.object(module, "imagen_visual_service", visual_service),
+        ):
+            result = await self.client.call_tool(
+                "buscar_texto_por_imagen",
+                {"imagen_id": 22, "limit": 1},
+                raise_on_error=False,
+            )
+
+        self.assertFalse(result.is_error)
+        self.assertTrue(all(item.type == "text" for item in result.content))
+        self.assertTrue(any("Corrosión visible" in item.text for item in result.content))
+        self.assertEqual(
+            result.structured_content,
+            {"result": [image.model_dump(mode="json", by_alias=True)]},
+        )
+        service.buscar_texto_por_imagen.assert_called_once()
+        visual_service.adjuntar_imagenes.assert_not_called()
 
     async def test_successful_outputs_are_structured_and_typed(self):
         for folder, module, tool in self.controller_tools():

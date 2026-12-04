@@ -134,11 +134,19 @@ El MCP registra estas tools de solo lectura:
   por el modelo actual.
 - `buscar_documentos_hibrida`: combina búsqueda léxica y vectorial de chunks
   mediante RRF y devuelve ambas puntuaciones más la puntuación fusionada.
-- `buscar_imagenes_por_texto`: consulta CLIP contra `embedding_texto`.
+- `buscar_imagenes_por_texto`: consulta CLIP contra `embedding_texto` y devuelve
+  cada resultado junto con su imagen como contenido MCP nativo.
 - `buscar_imagenes_similares`: acepta exactamente uno entre `imagen_id`,
-  `imagen_url` o `ruta_archivo`, y consulta `embedding_imagen`.
+  `imagen_url` o `ruta_archivo`, consulta `embedding_imagen` y muestra las
+  imágenes coincidentes.
 - `buscar_texto_por_imagen`: acepta las mismas fuentes de imagen y consulta
-  `embedding_texto` con el embedding visual CLIP.
+  `embedding_texto` con el embedding visual CLIP y devuelve solo las
+  descripciones y metadatos textuales relacionados.
+
+Al usar `ruta_archivo`, el archivo debe existir en la máquina donde corre el
+servidor MCP. En Windows se aceptan rutas locales absolutas como
+`C:\Users\usuario\Downloads\autobus.jpg`; adjuntar el archivo en Claude no lo
+copia automáticamente al equipo del servidor.
 
 El flujo es controller MCP -> `VectorSearchService` -> repositorio de la
 coleccion (`DocumentoChunkRepository` o `ImagenRepository`). Los repositorios
@@ -146,10 +154,23 @@ convierten las proyecciones MongoDB en entidades de resultado y los mappers las
 transforman en DTOs; la obtencion de `embedding_imagen` por ID tambien queda
 encapsulada en `ImagenRepository`.
 
-Las búsquedas devuelven un máximo de 100 resultados y campos de resultado
-tipados, sin incluir los vectores completos. Las URLs de imagen deben resolver
-a una dirección pública; las imágenes remotas y locales tienen un máximo de
-10 MiB.
+Las búsquedas que devuelven imágenes incluyen código, descripción, score y
+metadatos junto a bloques MCP de imagen en la misma respuesta; envían los bytes
+de la imagen en vez de pedirle al modelo que la vuelva a abrir desde una URL.
+El controller pasa los resultados de `VectorSearchService` a
+`ImagenVisualService`, que descarga las imágenes en memoria mediante
+`ImageStorageClient`. El cliente valida HTTPS, redirecciones, dirección
+pública, MIME, formato y tamaño; no guarda bytes ni Base64 en MongoDB. Las URLs
+públicas de vista de Google Drive se convierten a URLs de descarga. Se permite
+mostrar hasta tres imágenes y 10 MiB en total; cada descarga también tiene un
+máximo de 10 MiB. Si el almacenamiento devuelve HTML en vez de una imagen, se
+devuelve un error explícito.
+
+Las búsquedas de documentos devuelven hasta 100 resultados tipados, sin incluir
+los vectores completos. Las búsquedas de imágenes devuelven hasta tres
+coincidencias para adjuntar sus imágenes y metadatos en una sola respuesta.
+Las URLs de imagen usadas para búsqueda o visualización deben resolver a una
+dirección pública.
 
 ### RAG multimodal
 

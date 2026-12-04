@@ -1,35 +1,17 @@
 ﻿from __future__ import annotations
 
-import ipaddress
-import socket
 from io import BytesIO
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from business.embeddings.contracts import MultimodalEmbedder
 from business.embeddings.validation import validate_embeddings
+from data.image_storage_client import validate_public_image_url
 
 
 _MAX_IMAGE_BYTES = 10 * 1024 * 1024
 _MAX_IMAGE_PIXELS = 40_000_000
-
-
-def validate_public_image_url(url: str) -> None:
-    parsed = urlsplit(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise ValueError("La URL de imagen debe usar HTTP(S) y contener un host")
-    if parsed.username is not None or parsed.password is not None:
-        raise ValueError("La URL de imagen no puede incluir credenciales")
-    expected_port = 443 if parsed.scheme == "https" else 80
-    if parsed.port not in (None, expected_port):
-        raise ValueError("La URL de imagen solo puede usar los puertos HTTP/HTTPS predeterminados")
-    try:
-        addresses = socket.getaddrinfo(parsed.hostname, parsed.port or expected_port, type=socket.SOCK_STREAM)
-    except OSError as error:
-        raise ValueError("No se pudo resolver el host de la URL de imagen") from error
-    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
-        raise ValueError("La URL de imagen debe resolver a una dirección pública")
 
 
 class _PublicImageRedirectHandler(HTTPRedirectHandler):
@@ -102,6 +84,8 @@ class ClipMultimodalEmbedder:
         if not isinstance(source, str) or not source.strip():
             raise ValueError("La ruta/URL de imagen debe ser string no vacío")
         parsed_source = urlsplit(source)
+        windows_drive = PureWindowsPath(source).drive
+        is_windows_drive_path = len(windows_drive) == 2 and windows_drive[1] == ":"
         if parsed_source.scheme in {"http", "https"}:
             validate_public_image_url(source)
             opener = build_opener(_PublicImageRedirectHandler())
@@ -109,7 +93,7 @@ class ClipMultimodalEmbedder:
             with opener.open(request, timeout=20) as response:
                 data = response.read(_MAX_IMAGE_BYTES + 1)
         else:
-            if parsed_source.scheme:
+            if parsed_source.scheme and not is_windows_drive_path:
                 raise ValueError("La URL de imagen solo puede usar HTTP(S)")
             path = Path(source)
             if not path.exists():

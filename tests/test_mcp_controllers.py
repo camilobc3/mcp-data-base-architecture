@@ -39,6 +39,10 @@ VECTOR_TOOLS = {
     "buscar_imagenes_similares",
     "buscar_texto_por_imagen",
 }
+IMAGE_DISPLAY_TOOLS = {
+    "buscar_imagenes_por_texto",
+    "buscar_imagenes_similares",
+}
 HYBRID_TOOLS = {"buscar_documentos_hibrida"}
 RAG_TOOLS = {"responder_pregunta_rag"}
 REPORT_TOOLS = {"generar_reporte_cu17"}
@@ -90,7 +94,9 @@ class MCPControllersTest(unittest.TestCase):
         for tool in self.tools:
             if (
                 tool.name.startswith("consultar_dinamicamente_")
-                or tool.name in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
+                or tool.name in (
+                    VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
+                )
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
@@ -136,7 +142,10 @@ class MCPControllersTest(unittest.TestCase):
             with self.subTest(tool=name):
                 self.assertIs(tool.annotations.readOnlyHint, True)
                 self.assertIs(tool.annotations.destructiveHint, False)
-                self.assertIsNotNone(tool.output_schema)
+                if name in IMAGE_DISPLAY_TOOLS:
+                    self.assertIsNone(tool.output_schema)
+                else:
+                    self.assertIsNotNone(tool.output_schema)
 
     def test_hybrid_tool_has_typed_read_only_contract(self):
         tool = next(tool for tool in self.tools if tool.name == "buscar_documentos_hibrida")
@@ -156,6 +165,25 @@ class MCPControllersTest(unittest.TestCase):
                 "modalidad",
             },
         )
+
+    def test_image_search_tools_return_native_images_and_limit_payloads(self):
+        image_search_tools = {
+            tool.name: tool
+            for tool in self.tools
+            if tool.name in IMAGE_DISPLAY_TOOLS
+        }
+        self.assertEqual(set(image_search_tools), IMAGE_DISPLAY_TOOLS)
+        for name, tool in image_search_tools.items():
+            with self.subTest(tool=name):
+                self.assertIsNone(tool.output_schema)
+                self.assertEqual(tool.parameters["properties"]["limit"]["maximum"], 3)
+                self.assertEqual(tool.parameters["properties"]["limit"]["default"], 3)
+
+    def test_text_by_image_keeps_typed_text_results_without_images(self):
+        tool = next(tool for tool in self.tools if tool.name == "buscar_texto_por_imagen")
+        self.assertIsNotNone(tool.output_schema)
+        self.assertEqual(tool.parameters["properties"]["limit"]["maximum"], 3)
+        self.assertEqual(tool.parameters["properties"]["limit"]["default"], 3)
 
     def test_rag_tool_is_registered_read_only_with_typed_result(self):
         tool = next(tool for tool in self.tools if tool.name == "responder_pregunta_rag")

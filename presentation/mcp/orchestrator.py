@@ -3,10 +3,12 @@
 from fastmcp import FastMCP
 
 from business.consulta_dinamica_service import ConsultaDinamicaService
+from business.imagen_visual_service import ImagenVisualService
 from business.multimodal_rag_service import MultimodalRAGService
 from business.reporte_cu17_service import ReporteCU17Service
 from business.vector_search_service import VectorSearchService
 from data.gemini_client import GeminiClient
+from data.image_storage_client import ImageStorageClient
 from data.groq_rag_client import GroqRAGClient
 from data.mongo_repository import MongoRepository
 from data.reporte_cu17_repository import ReporteCU17Repository
@@ -18,6 +20,9 @@ consulta_dinamica_service = ConsultaDinamicaService(
     generador=GeminiClient(), repository=MongoRepository("usuarios")
 )
 vector_search_service = VectorSearchService()
+imagen_visual_service = ImagenVisualService(
+    image_storage_client=ImageStorageClient(),
+)
 multimodal_rag_service = MultimodalRAGService(
     vector_search_service=vector_search_service,
     generator=GroqRAGClient(),

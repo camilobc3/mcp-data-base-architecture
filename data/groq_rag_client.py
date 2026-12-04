@@ -8,8 +8,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from business.embeddings.clip_embedder import validate_public_image_url
 from business.rag_contracts import GeneratedRAGAnswer, RAGEvidence
+from data.image_storage_client import validate_public_image_url
 
 
 _GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
