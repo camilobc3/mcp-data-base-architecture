@@ -12,7 +12,7 @@ class EntrypointsTest(unittest.TestCase):
         creates = [tool for tool in tools if tool.name.startswith("crear_")]
         updates = [tool for tool in tools if tool.name.startswith("actualizar_")]
         listings = [tool for tool in tools if tool.name.startswith("listar_")]
-        self.assertEqual(len(tools), 77)
+        self.assertEqual(len(tools), 79)
         self.assertEqual(len(creates), 12)
         self.assertEqual(len(updates), 12)
         self.assertEqual(len(listings), 12)

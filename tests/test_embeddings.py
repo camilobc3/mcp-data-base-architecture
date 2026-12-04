@@ -3,7 +3,7 @@ import socket
 from unittest.mock import patch
 
 from business.embeddings.validation import validate_embedding
-from business.embeddings.clip_embedder import _validate_public_image_url
+from business.embeddings.clip_embedder import validate_public_image_url
 
 
 class EmbeddingValidationTest(unittest.TestCase):
@@ -24,7 +24,7 @@ class PublicImageUrlValidationTest(unittest.TestCase):
         return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", 443))],
     )
     def test_allows_urls_resolving_to_public_addresses(self, _resolve):
-        _validate_public_image_url("https://images.example/image.png")
+        validate_public_image_url("https://images.example/image.png")
 
     @patch(
         "business.embeddings.clip_embedder.socket.getaddrinfo",
@@ -32,7 +32,7 @@ class PublicImageUrlValidationTest(unittest.TestCase):
     )
     def test_rejects_urls_resolving_to_local_addresses(self, _resolve):
         with self.assertRaisesRegex(ValueError, "dirección pública"):
-            _validate_public_image_url("http://localhost/image.png")
+            validate_public_image_url("http://localhost/image.png")
 
 
 class FakeTextEmbedderContractTest(unittest.TestCase):

@@ -39,6 +39,10 @@ VECTOR_TOOLS = {
     "buscar_imagenes_similares",
     "buscar_texto_por_imagen",
 }
+RAG_TOOLS = {"responder_pregunta_rag"}
+REPORT_TOOLS = {"generar_reporte_cu17"}
+
+
 def tool_arguments(folder, function):
     result = {}
     for name, parameter in inspect.signature(function).parameters.items():
@@ -77,7 +81,7 @@ class MCPControllersTest(unittest.TestCase):
             cls.orchestrator = importlib.import_module("presentation.mcp.orchestrator")
             cls.modules = {
                 folder: importlib.import_module(f"presentation.mcp.controllers.{folder}_controller")
-                for folder in CONTROLLERS
+                for folder in [*CONTROLLERS, "reporte_cu17"]
             }
         cls.tools = asyncio.run(cls.orchestrator.mcp.list_tools())
 
@@ -85,20 +89,21 @@ class MCPControllersTest(unittest.TestCase):
         for tool in self.tools:
             if (
                 tool.name.startswith("consultar_dinamicamente_")
-                or tool.name in VECTOR_TOOLS
+                or tool.name in VECTOR_TOOLS | RAG_TOOLS | REPORT_TOOLS
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
             yield folder, self.modules[folder], tool
 
-    def test_all_78_tools_are_registered_once_from_the_new_modules(self):
+    def test_all_79_tools_are_registered_once_from_the_new_modules(self):
         expected = {"consultar_usuarios"}
         for folder, (plural, _) in CONTROLLERS.items():
             expected.update({f"crear_{folder}", f"listar_{plural}", f"obtener_{folder}",
                              f"actualizar_{folder}", f"eliminar_{folder}",
                              f"consultar_dinamicamente_{folder}"})
-        expected_tools = expected | VECTOR_TOOLS
-        self.assertEqual(len(self.tools), 77)
+        expected.add("generar_reporte_cu17")
+        expected_tools = expected | VECTOR_TOOLS | RAG_TOOLS | REPORT_TOOLS
+        self.assertEqual(len(self.tools), 79)
         self.assertEqual({tool.name for tool in self.tools}, expected_tools)
         definitions = []
         for folder, module in self.modules.items():
@@ -111,7 +116,17 @@ class MCPControllersTest(unittest.TestCase):
         self.assertEqual(set(definitions), expected)
         compatibility = importlib.import_module("presentation.mcp.tools")
         self.assertIs(compatibility.mcp, self.orchestrator.mcp)
-        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 77)
+        self.assertEqual(len(asyncio.run(compatibility.mcp.list_tools())), 79)
+
+    def test_cu17_report_tool_is_read_only_and_returns_typed_dto(self):
+        tool = next(tool for tool in self.tools if tool.name == "generar_reporte_cu17")
+        self.assertIs(tool.annotations.readOnlyHint, True)
+        self.assertIs(tool.annotations.destructiveHint, False)
+        self.assertIsNotNone(tool.output_schema)
+        self.assertEqual(
+            set(tool.parameters["properties"]),
+            {"desde", "hasta", "granularidad", "limit"},
+        )
 
     def test_vector_tools_are_registered_read_only_with_typed_results(self):
         vector_tools = {tool.name: tool for tool in self.tools if tool.name in VECTOR_TOOLS}
@@ -121,6 +136,21 @@ class MCPControllersTest(unittest.TestCase):
                 self.assertIs(tool.annotations.readOnlyHint, True)
                 self.assertIs(tool.annotations.destructiveHint, False)
                 self.assertIsNotNone(tool.output_schema)
+
+    def test_rag_tool_is_registered_read_only_with_typed_result(self):
+        tool = next(tool for tool in self.tools if tool.name == "responder_pregunta_rag")
+        self.assertIs(tool.annotations.readOnlyHint, True)
+        self.assertIs(tool.annotations.destructiveHint, False)
+        self.assertIsNotNone(tool.output_schema)
+        self.assertEqual(
+            set(tool.parameters["properties"]),
+            {
+                "pregunta",
+                "limit_documentos",
+                "limit_imagenes",
+                "estrategia_chunking",
+            },
+        )
 
     def test_all_tools_delegate_the_original_dto_and_id_to_the_service(self):
         for folder, module, tool in self.controller_tools():

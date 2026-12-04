@@ -15,7 +15,7 @@ _MAX_IMAGE_BYTES = 10 * 1024 * 1024
 _MAX_IMAGE_PIXELS = 40_000_000
 
 
-def _validate_public_image_url(url: str) -> None:
+def validate_public_image_url(url: str) -> None:
     parsed = urlsplit(url)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValueError("La URL de imagen debe usar HTTP(S) y contener un host")
@@ -34,7 +34,7 @@ def _validate_public_image_url(url: str) -> None:
 
 class _PublicImageRedirectHandler(HTTPRedirectHandler):
     def redirect_request(self, request, file_pointer, code, message, headers, new_url):
-        _validate_public_image_url(new_url)
+        validate_public_image_url(new_url)
         return super().redirect_request(request, file_pointer, code, message, headers, new_url)
 
 
@@ -103,7 +103,7 @@ class ClipMultimodalEmbedder:
             raise ValueError("La ruta/URL de imagen debe ser string no vacío")
         parsed_source = urlsplit(source)
         if parsed_source.scheme in {"http", "https"}:
-            _validate_public_image_url(source)
+            validate_public_image_url(source)
             opener = build_opener(_PublicImageRedirectHandler())
             request = Request(source, headers={"User-Agent": "TransMasivo-MCP"})
             with opener.open(request, timeout=20) as response:

@@ -3,13 +3,18 @@ import importlib
 import inspect
 import threading
 import unittest
+from datetime import date, datetime, timezone
 from unittest.mock import MagicMock, patch
 
 from fastmcp import Client
 
 from business.usuario_service import UsuarioService
+from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
+from models.dto.reporte_cu17.reporte_cu17_dto import ReporteCU17DTO
 from test_mcp_controllers import (
     CONTROLLERS,
+    RAG_TOOLS,
+    REPORT_TOOLS,
     VECTOR_TOOLS,
     output_example,
     tool_arguments,
@@ -24,7 +29,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             cls.orchestrator = importlib.import_module("presentation.mcp.orchestrator")
             cls.modules = {
                 folder: importlib.import_module(f"presentation.mcp.controllers.{folder}_controller")
-                for folder in CONTROLLERS
+                for folder in [*CONTROLLERS, "reporte_cu17"]
             }
 
     async def asyncSetUp(self):
@@ -35,7 +40,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
         for tool in self.tools:
             if (
                 tool.name.startswith("consultar_dinamicamente_")
-                or tool.name in VECTOR_TOOLS
+                or tool.name in VECTOR_TOOLS | RAG_TOOLS | REPORT_TOOLS
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
@@ -47,9 +52,9 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             for name, value in tool_arguments(folder, tool.fn).items()
         }
 
-    async def test_discovery_preserves_all_77_typed_tools_and_annotations(self):
+    async def test_discovery_preserves_all_79_typed_tools_and_annotations(self):
         tools = await self.client.list_tools()
-        self.assertEqual(len(tools), 77)
+        self.assertEqual(len(tools), 79)
         self.assertEqual({tool.name for tool in tools}, {tool.name for tool in self.tools})
         for tool in tools:
             with self.subTest(tool=tool.name):
@@ -57,7 +62,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(
                     tool.annotations.readOnlyHint,
                     tool.name.startswith(("listar_", "obtener_", "consultar_"))
-                    or tool.name in VECTOR_TOOLS,
+                    or tool.name in VECTOR_TOOLS | RAG_TOOLS | REPORT_TOOLS,
                 )
                 if tool.annotations.readOnlyHint:
                     self.assertIn(tool.annotations.destructiveHint, (None, False))
@@ -86,6 +91,78 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(result.is_error)
                 self.assertEqual(result.structured_content, expected)
                 getattr(service, tool.name).assert_called_once()
+
+    async def test_rag_tool_returns_answer_with_typed_sources(self):
+        module = importlib.import_module("presentation.mcp.controllers.rag_controller")
+        service = MagicMock(spec=["responder"])
+        response = RespuestaRAGDTO(
+            respuesta="El manual indica revisar frenos [D1].",
+            evidencia_suficiente=True,
+            fuentes=[],
+        )
+        service.responder.return_value = response
+        arguments = {
+            "pregunta": "¿Qué recomienda el manual?",
+            "limit_documentos": 4,
+            "limit_imagenes": 2,
+            "estrategia_chunking": "semantic",
+        }
+
+        with patch.object(module, "multimodal_rag_service", service):
+            result = await self.client.call_tool(
+                "responder_pregunta_rag", arguments, raise_on_error=False
+            )
+
+        self.assertFalse(result.is_error)
+        self.assertEqual(
+            result.structured_content,
+            response.model_dump(mode="json", by_alias=True),
+        )
+        service.responder.assert_called_once_with(
+            "¿Qué recomienda el manual?",
+            limit_documentos=4,
+            limit_imagenes=2,
+            estrategia_chunking="semantic",
+        )
+
+    async def test_cu17_report_tool_returns_structured_typed_output(self):
+        module = importlib.import_module(
+            "presentation.mcp.controllers.reporte_cu17_controller"
+        )
+        service = MagicMock(spec=["generar_reporte"])
+        response = ReporteCU17DTO(
+            desde=date(2026, 1, 1),
+            hasta=date(2026, 1, 31),
+            granularidad="mensual",
+            actualizado_en=datetime(2026, 2, 1, tzinfo=timezone.utc),
+            usos_por_estacion=[],
+            recargas_por_estacion=[],
+            turnos_por_ruta_vehiculo=[],
+        )
+        service.generar_reporte.return_value = response
+        arguments = {
+            "desde": "2026-01-01",
+            "hasta": "2026-01-31",
+            "granularidad": "mensual",
+            "limit": 50,
+        }
+
+        with patch.object(module, "reporte_cu17_service", service):
+            result = await self.client.call_tool(
+                "generar_reporte_cu17", arguments, raise_on_error=False
+            )
+
+        self.assertFalse(result.is_error)
+        self.assertEqual(
+            result.structured_content,
+            response.model_dump(mode="json", by_alias=True),
+        )
+        service.generar_reporte.assert_called_once_with(
+            desde=date(2026, 1, 1),
+            hasta=date(2026, 1, 31),
+            granularidad="mensual",
+            limit=50,
+        )
 
     async def test_empty_lists_have_an_explicit_structured_result(self):
         for folder, module, tool in self.controller_tools():

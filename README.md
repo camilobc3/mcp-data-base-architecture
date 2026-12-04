@@ -134,6 +134,63 @@ tipados, sin incluir los vectores completos. Las URLs de imagen deben resolver
 a una dirección pública; las imágenes remotas y locales tienen un máximo de
 10 MiB.
 
+### RAG multimodal
+
+La tool de solo lectura `responder_pregunta_rag` recupera chunks con MiniLM e
+imágenes relacionadas con CLIP para una pregunta de texto. Envía los fragmentos
+y hasta tres imágenes recuperadas a Groq para generar una respuesta basada en
+esa evidencia. La respuesta incluye referencias a las fuentes; si no se recupera
+evidencia, no se invoca el modelo. Las URLs de imagen enviadas a Groq deben usar
+HTTPS y ser accesibles por el proveedor.
+
+Configura `GROQ_API_KEY` y un modelo de Groq con soporte de imágenes en `.env`;
+`GROQ_MODEL` usa `qwen/qwen3.8-27b` como valor inicial. Los documentos e imágenes
+recuperados se envían a Groq, por lo que se deben usar únicamente datos que
+esté permitido compartir con ese proveedor. La tool no guarda automáticamente
+preguntas ni respuestas en MongoDB. La búsqueda de imagen como entrada directa
+no forma parte de esta primera versión.
+
+Genera la clave en [GroqCloud](https://console.groq.com/keys), guárdala solo en
+el `.env` local y ajusta `GROQ_TIMEOUT_SECONDS` si el proveedor tarda más de lo
+esperado. La tool `responder_pregunta_rag` acepta `pregunta`,
+`limit_documentos` (1–10), `limit_imagenes` (0–3) y opcionalmente
+`estrategia_chunking`.
+
+### Reporte operativo CU-17
+
+La tool de solo lectura `generar_reporte_cu17` acepta `desde`, `hasta`
+(fechas inclusivas en UTC), `granularidad` (`diario` o `mensual`) y `limit`.
+Devuelve usos y monto descontado por estación, recargas y monto recargado por
+estación, y turnos agrupados por ruta y vehículo. Estas secciones se mantienen
+separadas porque los documentos de `UsoTarjeta` no contienen una relación con
+la ruta o el vehículo de cada uso.
+
+El refresco específico de CU-17 ejecuta agregaciones con `$match`, `$lookup`,
+`$group` y `$project`, combina las secciones con `$unionWith` y materializa el
+resultado en `MONGO_CU17_SUMMARY_COLLECTION` (por defecto `resumen_cu17`)
+mediante `$out`. No modifica las colecciones transaccionales ni cambia el
+pipeline genérico de consultas dinámicas, que continúa siendo de solo lectura.
+
+Para verificar el comando sin modificar MongoDB:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.reportes.refrescar_resumen_cu17
+```
+
+Para recalcular el resumen explícitamente:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.reportes.refrescar_resumen_cu17 --apply
+```
+
+El refresco debe ejecutarse fuera de la ruta crítica de accesos y recargas.
+Puede programarse en el Programador de tareas de Windows cada 15 minutos, con
+la opción de no iniciar una nueva instancia si la anterior sigue ejecutándose.
+La programación del sistema operativo no se configura automáticamente. El
+refresco completo lee las colecciones fuente; hay que medir su impacto y la
+latencia del reporte con datos representativos de Atlas antes de afirmar que
+cumple el objetivo de menos de cinco segundos.
+
 **Conexion MCP**
 El transporte es HTTP (Streamable HTTP), con endpoint
 `http://localhost:9000/mcp`. No hay API REST de dominio ni endpoints Student.
@@ -174,9 +231,9 @@ como puedo conectar chat gpt a mi mcp con estos pasos:
 
 ## Consultas dinámicas con Gemini
 
-Además de las 61 tools convencionales y las cuatro tools vectoriales descritas
-arriba, se incorporan 12 tools `consultar_dinamicamente_<dominio>`
-(77 tools en total).
+Además de las 61 tools convencionales, las cuatro tools vectoriales, la tool
+RAG `responder_pregunta_rag` y la tool CU-17 `generar_reporte_cu17`, se
+incorporan 12 tools `consultar_dinamicamente_<dominio>` (79 tools en total).
 Todas tienen alcance global de lectura: el dominio del controller no restringe
 la colección consultada. El contexto incluye las 17 colecciones de las entidades,
 sus componentes y snapshots; no incluye colecciones auxiliares como `Contadores`.
