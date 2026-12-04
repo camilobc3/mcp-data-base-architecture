@@ -94,8 +94,9 @@ al modelo y a los datos si sigue siendo un requisito. No se debe crear sobre
 campos que la aplicación no escribe.
 
 Configura `MONGO_CHUNKS_VECTOR_INDEX` y `MONGO_IMAGENES_VECTOR_INDEX` en `.env`
-con los nombres exactos que aparecen en Atlas. El comando siguiente solo
-verifica; no crea ni modifica índices:
+con los nombres exactos de los índices vectoriales de Atlas. El provisionador
+también verifica el índice de texto tradicional de `contenido_chunk`. El
+comando siguiente solo verifica; no crea ni modifica índices:
 
 ```powershell
 .\.venv\Scripts\python.exe -B -m scripts.vectorial.gestionar_indices
@@ -108,15 +109,31 @@ Si la verificación confirma que faltan índices, créalos explícitamente con:
 ```
 
 El script no reemplaza ni elimina índices existentes. Si encuentra una
-definición equivalente con otro nombre, informa el nombre para que se configure
-en `.env` en vez de crear un duplicado. Atlas debe mostrar los Search Indexes
-como `READY`; una cuenta sin espacio disponible para Search Indexes no podrá
-crear los que falten.
+definición vectorial equivalente con otro nombre, informa el nombre para que se
+configure en `.env` en vez de crear un duplicado. Atlas debe mostrar los índices
+Vector Search como `READY`.
+
+### Búsqueda híbrida de documentos
+
+La tool de solo lectura `buscar_documentos_hibrida` combina dos recuperaciones
+independientes sobre `chunks_documentos`: MongoDB `$text` encuentra coincidencias
+léxicas en `contenido_chunk`, usando el índice de texto tradicional existente;
+Vector Search (`$vectorSearch`) encuentra similitud semántica con MiniLM. Ambas
+listas se combinan con Reciprocal Rank Fusion (RRF), deduplicando por `doc_id` y
+`chunk_id`. Así se evitan mezclar directamente puntuaciones con escalas
+distintas. `score_textual` y `score_vectorial` son las puntuaciones originales
+de cada motor; `score_hibrido` y las posiciones muestran la fusión.
+
+La búsqueda híbrida no requiere crear otro índice Atlas Search ni cambiar los
+índices vectoriales existentes. Su parte léxica se limita al contenido de los
+chunks, que es el campo cubierto por el índice tradicional actual.
 
 El MCP registra estas tools de solo lectura:
 
 - `buscar_documentos`: consulta textual con MiniLM y filtros de chunk soportados
   por el modelo actual.
+- `buscar_documentos_hibrida`: combina búsqueda léxica y vectorial de chunks
+  mediante RRF y devuelve ambas puntuaciones más la puntuación fusionada.
 - `buscar_imagenes_por_texto`: consulta CLIP contra `embedding_texto`.
 - `buscar_imagenes_similares`: acepta exactamente uno entre `imagen_id`,
   `imagen_url` o `ruta_archivo`, y consulta `embedding_imagen`.
@@ -232,8 +249,9 @@ como puedo conectar chat gpt a mi mcp con estos pasos:
 ## Consultas dinámicas con Gemini
 
 Además de las 61 tools convencionales, las cuatro tools vectoriales, la tool
-RAG `responder_pregunta_rag` y la tool CU-17 `generar_reporte_cu17`, se
-incorporan 12 tools `consultar_dinamicamente_<dominio>` (79 tools en total).
+híbrida `buscar_documentos_hibrida`, la tool RAG `responder_pregunta_rag` y la
+tool CU-17 `generar_reporte_cu17`, se incorporan 12 tools
+`consultar_dinamicamente_<dominio>` (80 tools en total).
 Todas tienen alcance global de lectura: el dominio del controller no restringe
 la colección consultada. El contexto incluye las 17 colecciones de las entidades,
 sus componentes y snapshots; no incluye colecciones auxiliares como `Contadores`.

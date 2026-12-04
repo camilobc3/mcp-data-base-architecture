@@ -38,7 +38,6 @@ class VectorIndexManagementTest(unittest.TestCase):
                 "metadata.tipo_dano",
             },
         )
-
     def test_missing_index_is_not_created_without_apply(self):
         collection = MagicMock()
         collection.list_search_indexes.return_value = iter([])

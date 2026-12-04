@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 
 from business.embeddings.clip_embedder import ClipMultimodalEmbedder
 from business.embeddings.contracts import MultimodalEmbedder, TextEmbedder
@@ -9,9 +10,21 @@ from business.embeddings.validation import validate_embedding
 from data.documento_chunk_repository import DocumentoChunkRepository
 from data.imagen_repository import ImagenRepository
 from models.dto.busqueda_vectorial.documento_resultado_dto import DocumentoResultadoBusquedaDTO
+from models.dto.busqueda_vectorial.documento_resultado_hibrido_dto import (
+    DocumentoResultadoHibridoDTO,
+)
 from models.dto.busqueda_vectorial.imagen_resultado_dto import ImagenResultadoBusquedaDTO
 from models.mappers.busqueda_vectorial.documento_resultado_busqueda_mapper import (
     DocumentoResultadoBusquedaMapper,
+)
+from models.mappers.busqueda_vectorial.documento_resultado_hibrido_mapper import (
+    DocumentoResultadoHibridoMapper,
+)
+from models.entity.busqueda_vectorial.documento_resultado_busqueda_entity import (
+    DocumentoResultadoBusquedaEntity,
+)
+from models.entity.busqueda_vectorial.documento_resultado_hibrido_entity import (
+    DocumentoResultadoHibridoEntity,
 )
 from models.mappers.busqueda_vectorial.imagen_resultado_busqueda_mapper import (
     ImagenResultadoBusquedaMapper,
@@ -19,6 +32,18 @@ from models.mappers.busqueda_vectorial.imagen_resultado_busqueda_mapper import (
 
 
 class VectorSearchService:
+    _RRF_CONSTANT = 60
+    _HYBRID_CANDIDATE_MULTIPLIER = 5
+
+    @dataclass
+    class _FusedCandidate:
+        document: DocumentoResultadoBusquedaEntity
+        score_vectorial: float | None = None
+        posicion_vectorial: int | None = None
+        score_textual: float | None = None
+        posicion_textual: int | None = None
+        score_hibrido: float = 0.0
+
     def __init__(
         self,
         chunk_repository: DocumentoChunkRepository | None = None,
@@ -76,6 +101,87 @@ class VectorSearchService:
             raise ValueError(f"El modelo de embeddings no devolvió un vector para {name}")
         return validate_embedding(vectors[0], expected_dim=dimensions, name=name)
 
+    @classmethod
+    def _document_filters(
+        cls,
+        *,
+        estrategia_chunking: str | None,
+        vehiculo_id: int | None,
+        estacion_id: int | None,
+        tipo_dano_relacionado: str | None,
+        tipo_documento: str | None,
+        modalidad: str | None,
+    ) -> dict[str, int | str]:
+        return {
+            field: value
+            for field, value in {
+                "estrategia_chunking": cls._validate_string_filter(
+                    estrategia_chunking, "estrategia_chunking"
+                ),
+                "vehiculo_id": vehiculo_id,
+                "estacion_id": estacion_id,
+                "tipo_dano_relacionado": cls._validate_string_filter(
+                    tipo_dano_relacionado, "tipo_dano_relacionado"
+                ),
+                "tipo_documento": cls._validate_string_filter(
+                    tipo_documento, "tipo_documento"
+                ),
+                "modalidad": cls._validate_string_filter(modalidad, "modalidad"),
+            }.items()
+            if value is not None
+        }
+
+    @classmethod
+    def _fuse_rankings(
+        cls,
+        vector_results: list[DocumentoResultadoBusquedaEntity],
+        text_results: list[DocumentoResultadoBusquedaEntity],
+        *,
+        limit: int,
+    ) -> list[DocumentoResultadoHibridoEntity]:
+        fused: dict[tuple[str, str], VectorSearchService._FusedCandidate] = {}
+        for source, results in (("vector", vector_results), ("text", text_results)):
+            for position, result in enumerate(results, start=1):
+                key = (result.doc_id, result.chunk_id)
+                item = fused.setdefault(key, cls._FusedCandidate(document=result))
+                if source == "vector":
+                    item.score_vectorial = result.score
+                    item.posicion_vectorial = position
+                else:
+                    item.score_textual = result.score
+                    item.posicion_textual = position
+                item.score_hibrido += 1.0 / (cls._RRF_CONSTANT + position)
+
+        ordered = sorted(
+            fused.values(),
+            key=lambda item: (
+                -item.score_hibrido,
+                item.document.doc_id,
+                item.document.chunk_id,
+            ),
+        )[:limit]
+        return [
+            DocumentoResultadoHibridoEntity(
+                _id=item.document._id,
+                doc_id=item.document.doc_id,
+                chunk_id=item.document.chunk_id,
+                titulo_seccion=item.document.titulo_seccion,
+                tipo_documento=item.document.tipo_documento,
+                modalidad=item.document.modalidad,
+                estrategia_chunking=item.document.estrategia_chunking,
+                tipo_dano_relacionado=item.document.tipo_dano_relacionado,
+                vehiculo_id=item.document.vehiculo_id,
+                estacion_id=item.document.estacion_id,
+                contenido_chunk=item.document.contenido_chunk,
+                score_vectorial=item.score_vectorial,
+                posicion_vectorial=item.posicion_vectorial,
+                score_textual=item.score_textual,
+                posicion_textual=item.posicion_textual,
+                score_hibrido=item.score_hibrido,
+            )
+            for item in ordered
+        ]
+
     def buscar_documentos(
         self,
         query: str,
@@ -89,22 +195,14 @@ class VectorSearchService:
         modalidad: str | None = None,
     ) -> list[DocumentoResultadoBusquedaDTO]:
         normalized_query = self._validate_query(query, "query")
-        filters = {
-            field: value
-            for field, value in {
-                "estrategia_chunking": self._validate_string_filter(
-                    estrategia_chunking, "estrategia_chunking"
-                ),
-                "vehiculo_id": vehiculo_id,
-                "estacion_id": estacion_id,
-                "tipo_dano_relacionado": self._validate_string_filter(
-                    tipo_dano_relacionado, "tipo_dano_relacionado"
-                ),
-                "tipo_documento": self._validate_string_filter(tipo_documento, "tipo_documento"),
-                "modalidad": self._validate_string_filter(modalidad, "modalidad"),
-            }.items()
-            if value is not None
-        }
+        filters = self._document_filters(
+            estrategia_chunking=estrategia_chunking,
+            vehiculo_id=vehiculo_id,
+            estacion_id=estacion_id,
+            tipo_dano_relacionado=tipo_dano_relacionado,
+            tipo_documento=tipo_documento,
+            modalidad=modalidad,
+        )
         vector = self._single_embedding(
             self.text_embedder.embed_texts([normalized_query]),
             dimensions=384,
@@ -117,6 +215,51 @@ class VectorSearchService:
             filters=filters,
         )
         return DocumentoResultadoBusquedaMapper.toResponseDTOList(documents)
+
+    def buscar_documentos_hibrida(
+        self,
+        query: str,
+        *,
+        limit: int = 5,
+        estrategia_chunking: str | None = None,
+        vehiculo_id: int | None = None,
+        estacion_id: int | None = None,
+        tipo_dano_relacionado: str | None = None,
+        tipo_documento: str | None = None,
+        modalidad: str | None = None,
+    ) -> list[DocumentoResultadoHibridoDTO]:
+        normalized_query = self._validate_query(query, "query")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise ValueError("limit debe ser un entero entre 1 y 100")
+        filters = self._document_filters(
+            estrategia_chunking=estrategia_chunking,
+            vehiculo_id=vehiculo_id,
+            estacion_id=estacion_id,
+            tipo_dano_relacionado=tipo_dano_relacionado,
+            tipo_documento=tipo_documento,
+            modalidad=modalidad,
+        )
+        vector = self._single_embedding(
+            self.text_embedder.embed_texts([normalized_query]),
+            dimensions=384,
+            name="query_embedding",
+        )
+        candidate_limit = min(
+            100, max(20, limit * self._HYBRID_CANDIDATE_MULTIPLIER)
+        )
+        vector_results = self.chunk_repository.buscar_vectorial(
+            vector,
+            index_name=self.chunk_index_name,
+            limit=candidate_limit,
+            filters=filters,
+        )
+        text_results = self.chunk_repository.buscar_textual(
+            normalized_query,
+            limit=candidate_limit,
+            filters=filters,
+        )
+        fused = self._fuse_rankings(vector_results, text_results, limit=limit)
+        return DocumentoResultadoHibridoMapper.toResponseDTOList(fused)
 
     def buscar_imagenes_por_texto(
         self,

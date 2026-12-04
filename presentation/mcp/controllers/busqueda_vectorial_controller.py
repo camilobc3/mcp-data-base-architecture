@@ -4,6 +4,9 @@ from collections.abc import Callable
 from pydantic import Field
 
 from models.dto.busqueda_vectorial.documento_resultado_dto import DocumentoResultadoBusquedaDTO
+from models.dto.busqueda_vectorial.documento_resultado_hibrido_dto import (
+    DocumentoResultadoHibridoDTO,
+)
 from models.dto.busqueda_vectorial.imagen_resultado_dto import ImagenResultadoBusquedaDTO
 from models.dto.tipos_dto import BsonInt
 
@@ -27,6 +30,31 @@ def buscar_documentos(
 ) -> list[DocumentoResultadoBusquedaDTO]:
     """Busca chunks por similitud semántica en el índice vectorial de documentos."""
     return vector_search_service.buscar_documentos(
+        query,
+        limit=limit,
+        estrategia_chunking=estrategia_chunking,
+        vehiculo_id=vehiculo_id,
+        estacion_id=estacion_id,
+        tipo_dano_relacionado=tipo_dano_relacionado,
+        tipo_documento=tipo_documento,
+        modalidad=modalidad,
+    )
+
+
+@mcp.tool(annotations={"readOnlyHint": True, "destructiveHint": False})
+@manejar_errores_mcp
+def buscar_documentos_hibrida(
+    query: str,
+    limit: VectorLimit = 5,
+    estrategia_chunking: str | None = None,
+    vehiculo_id: BsonInt | None = None,
+    estacion_id: BsonInt | None = None,
+    tipo_dano_relacionado: str | None = None,
+    tipo_documento: str | None = None,
+    modalidad: str | None = None,
+) -> list[DocumentoResultadoHibridoDTO]:
+    """Combina resultados de búsqueda léxica y vectorial con fusión RRF."""
+    return vector_search_service.buscar_documentos_hibrida(
         query,
         limit=limit,
         estrategia_chunking=estrategia_chunking,

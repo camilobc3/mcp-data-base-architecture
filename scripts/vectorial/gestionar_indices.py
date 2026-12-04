@@ -32,7 +32,6 @@ IMAGE_VECTOR_FIELDS = [
     {"type": "filter", "path": "metadata.tipo_dano"},
 ]
 
-
 def _definition(fields: list[dict[str, Any]]) -> dict[str, Any]:
     return {"fields": fields}
 
@@ -186,7 +185,6 @@ def main() -> int:
     original_collection_name = os.getenv("MONGO_DOCUMENTOS_ORIGINALES_COLLECTION", "documentos_originales")
     chunk_index_name = os.getenv("MONGO_CHUNKS_VECTOR_INDEX", "vs_chunks_documentos_embedding")
     image_index_name = os.getenv("MONGO_IMAGENES_VECTOR_INDEX", "vs_imagenes_embedding_imagen")
-
     client = MongoClient(
         os.getenv("MONGO_URI", "mongodb://localhost:27017"),
         serverSelectionTimeoutMS=int(os.getenv("MONGO_SERVER_SELECTION_TIMEOUT_MS", "5000")),

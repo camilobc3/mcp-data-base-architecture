@@ -13,6 +13,7 @@ from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
 from models.dto.reporte_cu17.reporte_cu17_dto import ReporteCU17DTO
 from test_mcp_controllers import (
     CONTROLLERS,
+    HYBRID_TOOLS,
     RAG_TOOLS,
     REPORT_TOOLS,
     VECTOR_TOOLS,
@@ -40,7 +41,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
         for tool in self.tools:
             if (
                 tool.name.startswith("consultar_dinamicamente_")
-                or tool.name in VECTOR_TOOLS | RAG_TOOLS | REPORT_TOOLS
+                or tool.name in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS
             ):
                 continue
             folder = tool.fn.__module__.rsplit(".", 1)[1].removesuffix("_controller")
@@ -52,9 +53,9 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             for name, value in tool_arguments(folder, tool.fn).items()
         }
 
-    async def test_discovery_preserves_all_79_typed_tools_and_annotations(self):
+    async def test_discovery_preserves_all_80_typed_tools_and_annotations(self):
         tools = await self.client.list_tools()
-        self.assertEqual(len(tools), 79)
+        self.assertEqual(len(tools), 80)
         self.assertEqual({tool.name for tool in tools}, {tool.name for tool in self.tools})
         for tool in tools:
             with self.subTest(tool=tool.name):
@@ -62,7 +63,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(
                     tool.annotations.readOnlyHint,
                     tool.name.startswith(("listar_", "obtener_", "consultar_"))
-                    or tool.name in VECTOR_TOOLS | RAG_TOOLS | REPORT_TOOLS,
+                    or tool.name in VECTOR_TOOLS | HYBRID_TOOLS | RAG_TOOLS | REPORT_TOOLS,
                 )
                 if tool.annotations.readOnlyHint:
                     self.assertIn(tool.annotations.destructiveHint, (None, False))

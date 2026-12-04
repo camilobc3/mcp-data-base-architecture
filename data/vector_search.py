@@ -73,3 +73,42 @@ def execute_vector_search(
     )
     with cursor:
         return list(cursor)
+
+
+def execute_text_search(
+    collection: Collection[Any],
+    *,
+    query: str,
+    limit: int,
+    filters: Mapping[str, int | str],
+    allowed_filter_fields: frozenset[str],
+    projection: Mapping[str, int],
+) -> list[dict[str, Any]]:
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query debe ser un texto no vacío")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        raise ValueError("limit debe ser un entero entre 1 y 100")
+
+    text_filter: dict[str, Any] = {"$text": {"$search": query.strip()}}
+    for field, value in filters.items():
+        if field not in allowed_filter_fields:
+            raise ValueError(f"Campo de filtro textual no permitido: {field}")
+        if isinstance(value, bool) or not isinstance(value, (int, str)):
+            raise ValueError(f"Valor de filtro textual no válido: {field}")
+        if isinstance(value, str) and not value.strip():
+            raise ValueError(f"Valor de filtro textual vacío: {field}")
+        text_filter[field] = value
+
+    projection_stage = dict(projection)
+    projection_stage["score"] = {"$meta": "textScore"}
+    cursor = collection.find(
+        text_filter,
+        projection_stage,
+        max_time_ms=int(os.getenv("MONGO_QUERY_TIMEOUT_MS", "5000")),
+    )
+    try:
+        return list(
+            cursor.sort([("score", {"$meta": "textScore"})]).limit(limit)
+        )
+    finally:
+        cursor.close()
