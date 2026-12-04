@@ -13,50 +13,58 @@
     ],
     "properties": {
       "_id": {
-        "bsonType": [
-          "int",
-          "long"
-        ]
+        "bsonType": ["int", "long"]
       },
       "tipo_consulta": {
         "bsonType": "string"
       },
       "texto_pregunta": {
-        "bsonType": "string"
+        "bsonType": ["string", "null"]
       },
       "imagen_origen": {
-        "bsonType": [
-          "string",
-          "null"
-        ]
+        "bsonType": ["string", "null"]
       },
       "fecha": {
         "bsonType": "date"
       },
       "filtros": {
         "bsonType": "object",
-        "required": [
-          "tipo_vehiculo"
-        ],
         "properties": {
           "tipo_vehiculo": {
-            "bsonType": "string"
+            "bsonType": ["string", "null"]
+          },
+          "modalidad": {
+            "bsonType": ["string", "null"]
+          },
+          "tipo_documento": {
+            "bsonType": ["string", "null"]
           }
         },
         "additionalProperties": false
       },
       "caso_prueba": {
-        "bsonType": "object",
-        "required": [
-          "codigo",
-          "ground_truth"
-        ],
+        "bsonType": ["object", "null"],
         "properties": {
           "codigo": {
             "bsonType": "string"
           },
           "ground_truth": {
-            "bsonType": "string"
+            "bsonType": ["string", "null"]
+          },
+          "caso_uso": {
+            "bsonType": ["string", "null"]
+          },
+          "involucra": {
+            "bsonType": "array",
+            "items": {
+              "bsonType": "string"
+            }
+          },
+          "criterio_evaluacion": {
+            "bsonType": ["string", "null"]
+          },
+          "comportamiento_esperado": {
+            "bsonType": ["string", "null"]
           }
         },
         "additionalProperties": false
@@ -77,16 +85,10 @@
               "bsonType": "string"
             },
             "top_k_text": {
-              "bsonType": [
-                "int",
-                "long"
-              ]
+              "bsonType": ["int", "long"]
             },
             "top_k_images": {
-              "bsonType": [
-                "int",
-                "long"
-              ]
+              "bsonType": ["int", "long"]
             },
             "respuesta_generada": {
               "bsonType": "string"
@@ -107,36 +109,20 @@
                     "properties": {
                       "tipo_resultado": {
                         "bsonType": "string",
-                        "enum": [
-                          "TEXTO"
-                        ]
+                        "enum": ["TEXTO"]
                       },
                       "ranking": {
-                        "bsonType": [
-                          "int",
-                          "long"
-                        ]
+                        "bsonType": ["int", "long"]
                       },
                       "score_similitud": {
-                        "bsonType": [
-                          "double",
-                          "int",
-                          "long"
-                        ]
+                        "bsonType": ["double", "int", "long"]
                       },
                       "chunk_ref": {
                         "bsonType": "object",
-                        "required": [
-                          "documento_id",
-                          "doc_id",
-                          "chunk_id"
-                        ],
+                        "required": ["documento_id", "doc_id", "chunk_id"],
                         "properties": {
                           "documento_id": {
-                            "bsonType": [
-                              "int",
-                              "long"
-                            ]
+                            "bsonType": ["int", "long"]
                           },
                           "doc_id": {
                             "bsonType": "string"
@@ -149,6 +135,21 @@
                       },
                       "contenido_chunk": {
                         "bsonType": "string"
+                      },
+                      "score_vectorial": {
+                        "bsonType": ["double", "int", "long", "null"]
+                      },
+                      "posicion_vectorial": {
+                        "bsonType": ["int", "long", "null"]
+                      },
+                      "score_textual": {
+                        "bsonType": ["double", "int", "long", "null"]
+                      },
+                      "posicion_textual": {
+                        "bsonType": ["int", "long", "null"]
+                      },
+                      "score_hibrido": {
+                        "bsonType": ["double", "int", "long", "null"]
                       }
                     },
                     "additionalProperties": false
@@ -165,35 +166,20 @@
                     "properties": {
                       "tipo_resultado": {
                         "bsonType": "string",
-                        "enum": [
-                          "IMAGEN"
-                        ]
+                        "enum": ["IMAGEN"]
                       },
                       "ranking": {
-                        "bsonType": [
-                          "int",
-                          "long"
-                        ]
+                        "bsonType": ["int", "long"]
                       },
                       "score_similitud": {
-                        "bsonType": [
-                          "double",
-                          "int",
-                          "long"
-                        ]
+                        "bsonType": ["double", "int", "long"]
                       },
                       "imagen_ref": {
                         "bsonType": "object",
-                        "required": [
-                          "imagen_id",
-                          "codigo_imagen"
-                        ],
+                        "required": ["imagen_id", "codigo_imagen"],
                         "properties": {
                           "imagen_id": {
-                            "bsonType": [
-                              "int",
-                              "long"
-                            ]
+                            "bsonType": ["int", "long"]
                           },
                           "codigo_imagen": {
                             "bsonType": "string"
@@ -213,6 +199,27 @@
           },
           "additionalProperties": false
         }
+      },
+      "origen": {
+        "bsonType": "string"
+      },
+      "herramienta": {
+        "bsonType": ["string", "null"]
+      },
+      "parametros": {
+        "bsonType": ["object", "null"]
+      },
+      "consulta_generada": {
+        "bsonType": ["string", "null"]
+      },
+      "total_resultados": {
+        "bsonType": ["int", "long", "null"]
+      },
+      "duracion_ms": {
+        "bsonType": ["int", "long", "null"]
+      },
+      "estado": {
+        "bsonType": "string"
       }
     },
     "additionalProperties": false

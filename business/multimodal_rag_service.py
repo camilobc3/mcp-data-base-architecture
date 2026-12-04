@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from business.rag_contracts import (
     GeneratedRAGAnswer,
     MultimodalRAGGenerator,
@@ -9,11 +11,23 @@ from business.vector_search_service import VectorSearchService
 from models.dto.busqueda_vectorial.documento_resultado_dto import (
     DocumentoResultadoBusquedaDTO,
 )
+from models.dto.busqueda_vectorial.documento_resultado_hibrido_dto import (
+    DocumentoResultadoHibridoDTO,
+)
 from models.dto.busqueda_vectorial.imagen_resultado_dto import (
     ImagenResultadoBusquedaDTO,
 )
 from models.dto.rag.fuente_rag_dto import FuenteRAGDTO
 from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
+
+
+@dataclass(frozen=True)
+class RAGExecutionResult:
+    respuesta: RespuestaRAGDTO
+    documentos_recuperados: list[
+        DocumentoResultadoBusquedaDTO | DocumentoResultadoHibridoDTO
+    ]
+    imagenes_recuperadas: list[ImagenResultadoBusquedaDTO]
 
 
 class MultimodalRAGService:
@@ -38,15 +52,45 @@ class MultimodalRAGService:
         limit_documentos: int = 5,
         limit_imagenes: int = 3,
         estrategia_chunking: str | None = None,
+        modalidad: str | None = None,
+        tipo_documento: str | None = None,
     ) -> RespuestaRAGDTO:
+        return self.responder_con_evidencia(
+            pregunta,
+            limit_documentos=limit_documentos,
+            limit_imagenes=limit_imagenes,
+            estrategia_chunking=estrategia_chunking,
+            modalidad=modalidad,
+            tipo_documento=tipo_documento,
+        ).respuesta
+
+    def responder_con_evidencia(
+        self,
+        pregunta: str,
+        *,
+        limit_documentos: int = 5,
+        limit_imagenes: int = 3,
+        estrategia_chunking: str | None = None,
+        modalidad: str | None = None,
+        tipo_documento: str | None = None,
+    ) -> RAGExecutionResult:
         question = self._validate_question(pregunta)
         self._validate_limit(limit_documentos, "limit_documentos", 1, 10)
         self._validate_limit(limit_imagenes, "limit_imagenes", 0, 3)
 
-        documents = self.vector_search_service.buscar_documentos(
+        document_filters = {
+            key: value
+            for key, value in {
+                "estrategia_chunking": estrategia_chunking,
+                "modalidad": modalidad,
+                "tipo_documento": tipo_documento,
+            }.items()
+            if value is not None
+        }
+        documents = self.vector_search_service.buscar_documentos_hibrida(
             question,
             limit=limit_documentos,
-            estrategia_chunking=estrategia_chunking,
+            **document_filters,
         )
         images = (
             self.vector_search_service.buscar_imagenes_por_texto(
@@ -59,10 +103,14 @@ class MultimodalRAGService:
 
         evidence = self._build_evidence(documents, images)
         if not evidence:
-            return RespuestaRAGDTO(
-                respuesta="No encontré evidencia documental ni visual suficiente para responder.",
-                evidencia_suficiente=False,
-                fuentes=[],
+            return RAGExecutionResult(
+                respuesta=RespuestaRAGDTO(
+                    respuesta="No encontré evidencia documental ni visual suficiente para responder.",
+                    evidencia_suficiente=False,
+                    fuentes=[],
+                ),
+                documentos_recuperados=documents,
+                imagenes_recuperadas=images,
             )
 
         generated = self.generator.generate(question, evidence)
@@ -78,10 +126,14 @@ class MultimodalRAGService:
         if generated.sufficient_evidence and not generated.citations:
             raise ValueError("La respuesta RAG no citó evidencia suficiente.")
         if not generated.sufficient_evidence and not generated.citations:
-            return RespuestaRAGDTO(
-                respuesta="La evidencia recuperada no es suficiente para responder.",
-                evidencia_suficiente=False,
-                fuentes=[],
+            return RAGExecutionResult(
+                respuesta=RespuestaRAGDTO(
+                    respuesta="La evidencia recuperada no es suficiente para responder.",
+                    evidencia_suficiente=False,
+                    fuentes=[],
+                ),
+                documentos_recuperados=documents,
+                imagenes_recuperadas=images,
             )
 
         evidence_by_reference = {item.reference: item for item in evidence}
@@ -89,10 +141,14 @@ class MultimodalRAGService:
             self._to_source(evidence_by_reference[reference])
             for reference in generated.citations
         ]
-        return RespuestaRAGDTO(
-            respuesta=generated.answer.strip(),
-            evidencia_suficiente=generated.sufficient_evidence,
-            fuentes=sources,
+        return RAGExecutionResult(
+            respuesta=RespuestaRAGDTO(
+                respuesta=generated.answer.strip(),
+                evidencia_suficiente=generated.sufficient_evidence,
+                fuentes=sources,
+            ),
+            documentos_recuperados=documents,
+            imagenes_recuperadas=images,
         )
 
     @staticmethod
@@ -113,11 +169,14 @@ class MultimodalRAGService:
 
     @staticmethod
     def _build_evidence(
-        documents: list[DocumentoResultadoBusquedaDTO],
+        documents: list[
+            DocumentoResultadoBusquedaDTO | DocumentoResultadoHibridoDTO
+        ],
         images: list[ImagenResultadoBusquedaDTO],
     ) -> list[RAGEvidence]:
         evidence: list[RAGEvidence] = []
         for index, document in enumerate(documents, start=1):
+            is_hybrid = isinstance(document, DocumentoResultadoHibridoDTO)
             metadata = (
                 f"Documento: {document.doc_id}; fragmento: {document.chunk_id}; "
                 f"tipo: {document.tipo_documento}; modalidad: {document.modalidad}; "
@@ -132,7 +191,11 @@ class MultimodalRAGService:
                 identifier=f"{document.doc_id}/{document.chunk_id}",
                 title=document.titulo_seccion,
                 text=f"{metadata}\nContenido: {document.contenido_chunk}",
-                score=document.score_similitud,
+                score=(
+                    document.score_hibrido
+                    if is_hybrid
+                    else document.score_similitud
+                ),
                 chunk_id=document.chunk_id,
             ))
 

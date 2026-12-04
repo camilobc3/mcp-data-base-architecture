@@ -1,0 +1,136 @@
+[
+  {
+    "codigo": "CP-01",
+    "pregunta": "¿Qué indica el manual del bus sobre las fallas del sistema de frenos?",
+    "involucra": [
+      "Manual del bus",
+      "Vehículo de modalidad bus",
+      "Personal técnico o mecánicos"
+    ],
+    "caso_uso": "CU-19: Consultar manuales de vehículos",
+    "criterio_evaluacion": "Tema amplio sobre un sistema; comprobar si el fragmento recuperado cubre el sistema completo o solo una parte.",
+    "modalidad": "bus",
+    "tipo_documento": "manual_tecnico"
+  },
+  {
+    "codigo": "CP-02",
+    "pregunta": "¿Cuál es el procedimiento que recomienda el manual ante una falla en las puertas de un vagón del metro?",
+    "involucra": [
+      "Manual del Metro",
+      "Vagones y sus puertas",
+      "Mecánicos"
+    ],
+    "caso_uso": "CU-19: Consultar manuales de vehículos",
+    "criterio_evaluacion": "Procedimiento de varios pasos; comprobar si los pasos permanecen juntos o quedan repartidos en fragmentos distintos.",
+    "modalidad": "metro",
+    "tipo_documento": "manual_tecnico"
+  },
+  {
+    "codigo": "CP-03",
+    "pregunta": "¿Cada cuántos kilómetros recomienda el manual cambiar las pastillas de freno de un bus?",
+    "involucra": [
+      "Manual del bus",
+      "Repuesto pastillas de freno",
+      "Mantenimientos"
+    ],
+    "caso_uso": "CU-19: Consultar manuales de vehículos; relacionado con CU-15 por el repuesto",
+    "criterio_evaluacion": "Dato puntual; comprobar si un fragmento extenso diluye el dato o uno pequeño lo conserva.",
+    "modalidad": "bus",
+    "tipo_documento": "manual_tecnico"
+  },
+  {
+    "codigo": "CP-04",
+    "pregunta": "¿Qué precauciones de seguridad debe tomar un mecánico antes de intervenir el sistema de frenos y el sistema eléctrico de un bus?",
+    "involucra": [
+      "Manual del bus, secciones de frenos y sistema eléctrico",
+      "Mecánico que realiza la intervención"
+    ],
+    "caso_uso": "CU-19: Consultar manuales de vehículos; relacionado con CU-15",
+    "criterio_evaluacion": "Información repartida en dos secciones; comprobar si la estrategia permite recuperar ambas.",
+    "modalidad": "bus",
+    "tipo_documento": "manual_tecnico"
+  },
+  {
+    "codigo": "CP-05",
+    "pregunta": "¿Qué dice el manual sobre el reemplazo del sistema de climatización de una cabina del cable aéreo?",
+    "involucra": [
+      "Manual del Cable aéreo",
+      "Cabinas"
+    ],
+    "caso_uso": "CU-19: Consultar manuales de vehículos",
+    "criterio_evaluacion": "Tema ausente; comprobar si el sistema reconoce que la información no existe en lugar de inventarla.",
+    "comportamiento_esperado": "Si no hay evidencia documental suficiente, abstenerse sin inventar una respuesta.",
+    "modalidad": "teleferico",
+    "tipo_documento": "manual_tecnico",
+    "absence_check": "climatizacion_cabina_cable_aereo"
+  },
+  {
+    "codigo": "CP-06",
+    "pregunta": "¿Qué debe hacer el operador cuando el cable aéreo se detiene por viento?",
+    "involucra": [
+      "Protocolo del Cable aéreo",
+      "Operador del centro de control",
+      "Pasajeros en las cabinas",
+      "Estaciones del recorrido"
+    ],
+    "caso_uso": "CU-20: Consultar protocolos operativos y de emergencia",
+    "criterio_evaluacion": "Procedimiento paso a paso; comprobar si se conserva la continuidad de la secuencia.",
+    "modalidad": "teleferico",
+    "tipo_documento": "protocolo_emergencia"
+  },
+  {
+    "codigo": "CP-07",
+    "pregunta": "Si un torniquete falla en hora pico, ¿qué acciones debe tomar el personal de la estación?",
+    "involucra": [
+      "Estación",
+      "Torniquete",
+      "Personal de la estación",
+      "Usuarios en el acceso"
+    ],
+    "caso_uso": "CU-20: Consultar protocolos operativos y de emergencia",
+    "criterio_evaluacion": "Condición y acción; comprobar si ambas quedan en el mismo fragmento.",
+    "modalidad": null,
+    "tipo_documento": "protocolo_emergencia"
+  },
+  {
+    "codigo": "CP-08",
+    "pregunta": "¿Qué advertencias de seguridad deben respetarse al evacuar a los pasajeros de un vagón detenido entre estaciones del metro?",
+    "involucra": [
+      "Metro (vagón)",
+      "Pasajeros",
+      "Personal de operación"
+    ],
+    "caso_uso": "CU-20: Consultar protocolos operativos y de emergencia",
+    "criterio_evaluacion": "Advertencias asociadas a pasos; comprobar si cada advertencia llega junto al paso al que aplica.",
+    "modalidad": "metro",
+    "tipo_documento": "protocolo_emergencia"
+  },
+  {
+    "codigo": "CP-09",
+    "pregunta": "¿Cuál es el protocolo ante una falla de frenos de un bus en servicio?",
+    "involucra": [
+      "Bus",
+      "Conductor",
+      "Centro de control"
+    ],
+    "caso_uso": "CU-20: Consultar protocolos operativos y de emergencia",
+    "criterio_evaluacion": "Restricción de modalidad bus; comprobar que no se recuperen protocolos de otras modalidades. No depende de un campo de vigencia, que no está disponible en los chunks.",
+    "modalidad": "bus",
+    "tipo_documento": "protocolo_emergencia"
+  },
+  {
+    "codigo": "CP-10",
+    "pregunta": "¿Qué protocolo debe seguirse ante un sismo durante la operación de una estación del cable aéreo?",
+    "involucra": [
+      "Estación de cable aéreo",
+      "Personal",
+      "Usuarios"
+    ],
+    "caso_uso": "CU-20: Consultar protocolos operativos y de emergencia",
+    "criterio_evaluacion": "Tema ausente; comprobar si el sistema reconoce que la información no existe en lugar de inventarla.",
+    "comportamiento_esperado": "Si no hay evidencia documental suficiente, abstenerse sin inventar una respuesta.",
+    "modalidad": "teleferico",
+    "tipo_documento": "protocolo_emergencia",
+    "absence_check": "sismo_estacion_cable_aereo"
+  }
+]

@@ -32,6 +32,11 @@ IMAGE_VECTOR_FIELDS = [
     {"type": "filter", "path": "metadata.tipo_dano"},
 ]
 
+TEXT_INDEX_NAME = "contenido_chunk_text"
+TEXT_INDEX_LANGUAGE = "spanish"
+TEXT_INDEX_LANGUAGE_FIELD = "language"
+
+
 def _definition(fields: list[dict[str, Any]]) -> dict[str, Any]:
     return {"fields": fields}
 
@@ -126,9 +131,30 @@ def _text_index_status(
     collection: Collection[Any],
     *,
     apply: bool,
+    rebuild: bool = False,
 ) -> str:
     indexes = collection.index_information()
-    if any(_has_text_index_field(details, "contenido_chunk") for details in indexes.values()):
+    matching_indexes = [
+        (name, details)
+        for name, details in indexes.items()
+        if _has_text_index_field(details, "contenido_chunk")
+    ]
+    if matching_indexes:
+        if len(matching_indexes) > 1:
+            raise RuntimeError("Se encontraron varios índices de texto para contenido_chunk.")
+        name, details = matching_indexes[0]
+        language = details.get("default_language", "english")
+        if language == TEXT_INDEX_LANGUAGE:
+            return "READY"
+        if not rebuild:
+            return f"LANGUAGE_MISMATCH:{language}"
+        collection.drop_index(name)
+        collection.create_index(
+            [("contenido_chunk", "text")],
+            name=TEXT_INDEX_NAME,
+            default_language=TEXT_INDEX_LANGUAGE,
+            language_override=TEXT_INDEX_LANGUAGE_FIELD,
+        )
         return "READY"
 
     has_existing_text_index = any(
@@ -139,7 +165,12 @@ def _text_index_status(
         return "CONFLICT"
     if not apply:
         return "MISSING"
-    collection.create_index([("contenido_chunk", "text")], name="contenido_chunk_text")
+    collection.create_index(
+        [("contenido_chunk", "text")],
+        name=TEXT_INDEX_NAME,
+        default_language=TEXT_INDEX_LANGUAGE,
+        language_override=TEXT_INDEX_LANGUAGE_FIELD,
+    )
     return "READY"
 
 
@@ -161,12 +192,21 @@ def _has_traditional_index(collection: Collection[Any], expected_key: list[tuple
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Verifica o crea los índices vectoriales compatibles con el esquema actual."
+        description="Verifica o crea los índices compatibles con el esquema actual."
     )
-    parser.add_argument(
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument(
         "--apply",
         action="store_true",
         help="Crea los índices que faltan; sin esta opción solo verifica.",
+    )
+    actions.add_argument(
+        "--rebuild-spanish-text-index",
+        action="store_true",
+        help=(
+            "Recrea únicamente el índice de texto de chunks con idioma español; "
+            "no modifica los índices vectoriales."
+        ),
     )
     parser.add_argument(
         "--wait-seconds",
@@ -215,7 +255,11 @@ def main() -> int:
                 ),
             ),
         ]
-        text_status = _text_index_status(database[chunk_collection_name], apply=args.apply)
+        text_status = _text_index_status(
+            database[chunk_collection_name],
+            apply=args.apply,
+            rebuild=args.rebuild_spanish_text_index,
+        )
         legacy_statuses = [
             (
                 f"{collection_name}.{{fecha: 1, idioma: 1}}",

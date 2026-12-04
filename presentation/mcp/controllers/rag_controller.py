@@ -1,11 +1,12 @@
 from typing import Annotated
+from time import perf_counter
 
 from pydantic import Field
 
 from models.dto.rag.respuesta_rag_dto import RespuestaRAGDTO
 
 from ..errors import manejar_errores_mcp
-from ..orchestrator import mcp, multimodal_rag_service
+from ..orchestrator import consulta_registro_service, mcp, multimodal_rag_service
 
 RAGDocumentLimit = Annotated[int, Field(strict=True, ge=1, le=10)]
 RAGImageLimit = Annotated[int, Field(strict=True, ge=0, le=3)]
@@ -22,11 +23,47 @@ def responder_pregunta_rag(
     limit_documentos: RAGDocumentLimit = 5,
     limit_imagenes: RAGImageLimit = 3,
     estrategia_chunking: str | None = None,
+    modalidad: str | None = None,
+    tipo_documento: str | None = None,
 ) -> RespuestaRAGDTO:
     """Responde usando fragmentos documentales e imágenes recuperadas como evidencia."""
-    return multimodal_rag_service.responder(
-        pregunta,
-        limit_documentos=limit_documentos,
-        limit_imagenes=limit_imagenes,
+    inicio = perf_counter()
+    parametros = {
+        "limit_documentos": limit_documentos,
+        "limit_imagenes": limit_imagenes,
+        "estrategia_chunking": estrategia_chunking,
+        "modalidad": modalidad,
+        "tipo_documento": tipo_documento,
+    }
+    try:
+        ejecucion = multimodal_rag_service.responder_con_evidencia(
+            pregunta,
+            limit_documentos=limit_documentos,
+            limit_imagenes=limit_imagenes,
+            estrategia_chunking=estrategia_chunking,
+            modalidad=modalidad,
+            tipo_documento=tipo_documento,
+        )
+    except Exception:
+        consulta_registro_service.registrar(
+            tipo_consulta="RAG",
+            herramienta="responder_pregunta_rag",
+            texto_pregunta=pregunta,
+            parametros=parametros,
+            duracion_ms=round((perf_counter() - inicio) * 1000),
+            estado="FALLIDA",
+        )
+        raise
+
+    consulta_registro_service.registrar_busqueda_documental(
+        tipo_consulta="RAG",
+        herramienta="responder_pregunta_rag",
+        pregunta=pregunta,
+        parametros=parametros,
         estrategia_chunking=estrategia_chunking,
+        resultados=ejecucion.documentos_recuperados,
+        resultados_imagenes=ejecucion.imagenes_recuperadas,
+        respuesta_generada=ejecucion.respuesta.respuesta,
+        duracion_ms=round((perf_counter() - inicio) * 1000),
     )
+    return ejecucion.respuesta

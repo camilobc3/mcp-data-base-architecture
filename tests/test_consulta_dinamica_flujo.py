@@ -32,6 +32,10 @@ class ConsultaDinamicaFlujoTest(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch("data.mongo_repository.MongoClient", return_value=self.mongo_client))
         orchestrator = importlib.import_module("presentation.mcp.orchestrator")
         self.service = orchestrator.consulta_dinamica_service
+        self.enterContext(patch.object(
+            orchestrator.consulta_registro_service,
+            "registrar",
+        ))
         self.repository = MongoRepository("usuarios", client=self.mongo_client)
         self.enterContext(patch.object(self.service, "repository", self.repository))
         self.enterContext(patch.object(self.service, "generador", GeminiClient()))

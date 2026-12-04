@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 from fastmcp import Client
 from PIL import Image as PILImage
 
+from business.multimodal_rag_service import RAGExecutionResult
 from business.usuario_service import UsuarioService
 from data.image_storage_client import DownloadedImage
 from models.dto.busqueda_vectorial.imagen_resultado_dto import ImagenResultadoBusquedaDTO
@@ -121,6 +122,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
                 with (
                     patch.object(module, "vector_search_service", service),
                     patch.object(module, "imagen_visual_service", visual_service),
+                    patch.object(module, "consulta_registro_service"),
                 ):
                     result = await self.client.call_tool(
                         tool_name,
@@ -165,6 +167,7 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
         with (
             patch.object(module, "vector_search_service", service),
             patch.object(module, "imagen_visual_service", visual_service),
+            patch.object(module, "consulta_registro_service"),
         ):
             result = await self.client.call_tool(
                 "buscar_texto_por_imagen",
@@ -206,13 +209,18 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_rag_tool_returns_answer_with_typed_sources(self):
         module = importlib.import_module("presentation.mcp.controllers.rag_controller")
-        service = MagicMock(spec=["responder"])
+        service = MagicMock(spec=["responder_con_evidencia"])
         response = RespuestaRAGDTO(
             respuesta="El manual indica revisar frenos [D1].",
             evidencia_suficiente=True,
             fuentes=[],
         )
-        service.responder.return_value = response
+        execution = RAGExecutionResult(
+            respuesta=response,
+            documentos_recuperados=[],
+            imagenes_recuperadas=[],
+        )
+        service.responder_con_evidencia.return_value = execution
         arguments = {
             "pregunta": "¿Qué recomienda el manual?",
             "limit_documentos": 4,
@@ -220,7 +228,10 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             "estrategia_chunking": "semantic",
         }
 
-        with patch.object(module, "multimodal_rag_service", service):
+        with (
+            patch.object(module, "multimodal_rag_service", service),
+            patch.object(module, "consulta_registro_service"),
+        ):
             result = await self.client.call_tool(
                 "responder_pregunta_rag", arguments, raise_on_error=False
             )
@@ -230,11 +241,13 @@ class MCPProtocolTest(unittest.IsolatedAsyncioTestCase):
             result.structured_content,
             response.model_dump(mode="json", by_alias=True),
         )
-        service.responder.assert_called_once_with(
+        service.responder_con_evidencia.assert_called_once_with(
             "¿Qué recomienda el manual?",
             limit_documentos=4,
             limit_imagenes=2,
             estrategia_chunking="semantic",
+            modalidad=None,
+            tipo_documento=None,
         )
 
     async def test_cu17_report_tool_returns_structured_typed_output(self):

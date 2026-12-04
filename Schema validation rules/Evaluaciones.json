@@ -1,88 +1,176 @@
 {
   "$jsonSchema": {
     "bsonType": "object",
-    "required": [
-      "_id",
-      "consulta_id",
-      "estrategia_chunking",
-      "metricas",
-      "avg_text_score",
-      "avg_image_score",
-      "score_global",
-      "modelo_eval",
-      "fecha"
+    "required": ["_id", "consulta_id", "fecha"],
+    "anyOf": [
+      {
+        "required": [
+          "estrategia_chunking",
+          "metricas",
+          "avg_text_score",
+          "avg_image_score",
+          "score_global",
+          "modelo_eval"
+        ]
+      },
+      {
+        "required": ["tipo_busqueda", "resultados", "respuesta_generada"]
+      }
     ],
     "properties": {
       "_id": {
-        "bsonType": [
-          "int",
-          "long"
-        ]
+        "bsonType": ["int", "long"]
       },
       "consulta_id": {
-        "bsonType": [
-          "int",
-          "long"
-        ]
+        "bsonType": ["int", "long"]
       },
       "estrategia_chunking": {
+        "bsonType": ["string", "null"]
+      },
+      "tipo_busqueda": {
         "bsonType": "string"
       },
+      "run_id": {
+        "bsonType": ["string", "null"]
+      },
+      "resultados": {
+        "bsonType": "array",
+        "items": {
+          "oneOf": [
+            {
+              "bsonType": "object",
+              "required": [
+                "tipo_resultado",
+                "ranking",
+                "score_similitud",
+                "chunk_ref",
+                "contenido_chunk"
+              ],
+              "properties": {
+                "tipo_resultado": {
+                  "bsonType": "string",
+                  "enum": ["TEXTO"]
+                },
+                "ranking": {
+                  "bsonType": ["int", "long"]
+                },
+                "score_similitud": {
+                  "bsonType": ["double", "int", "long"]
+                },
+                "chunk_ref": {
+                  "bsonType": "object",
+                  "required": ["documento_id", "doc_id", "chunk_id"],
+                  "properties": {
+                    "documento_id": {
+                      "bsonType": ["int", "long"]
+                    },
+                    "doc_id": {
+                      "bsonType": "string"
+                    },
+                    "chunk_id": {
+                      "bsonType": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "contenido_chunk": {
+                  "bsonType": "string"
+                },
+                "score_vectorial": {
+                  "bsonType": ["double", "int", "long", "null"]
+                },
+                "posicion_vectorial": {
+                  "bsonType": ["int", "long", "null"]
+                },
+                "score_textual": {
+                  "bsonType": ["double", "int", "long", "null"]
+                },
+                "posicion_textual": {
+                  "bsonType": ["int", "long", "null"]
+                },
+                "score_hibrido": {
+                  "bsonType": ["double", "int", "long", "null"]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "bsonType": "object",
+              "required": [
+                "tipo_resultado",
+                "ranking",
+                "score_similitud",
+                "imagen_ref",
+                "descripcion"
+              ],
+              "properties": {
+                "tipo_resultado": {
+                  "bsonType": "string",
+                  "enum": ["IMAGEN"]
+                },
+                "ranking": {
+                  "bsonType": ["int", "long"]
+                },
+                "score_similitud": {
+                  "bsonType": ["double", "int", "long"]
+                },
+                "imagen_ref": {
+                  "bsonType": "object",
+                  "required": ["imagen_id", "codigo_imagen"],
+                  "properties": {
+                    "imagen_id": {
+                      "bsonType": ["int", "long"]
+                    },
+                    "codigo_imagen": {
+                      "bsonType": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "descripcion": {
+                  "bsonType": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "respuesta_generada": {
+        "bsonType": ["string", "null"]
+      },
+      "evidencia_suficiente": {
+        "bsonType": ["bool", "null"]
+      },
+      "modelo_respuesta": {
+        "bsonType": ["string", "null"]
+      },
       "metricas": {
-        "bsonType": "object",
-        "required": [
-          "faithfulness",
-          "answer_relevancy",
-          "context_recall"
-        ],
+        "bsonType": ["object", "null"],
         "properties": {
           "faithfulness": {
-            "bsonType": [
-              "double",
-              "int",
-              "long"
-            ]
+            "bsonType": ["double", "int", "long"]
           },
           "answer_relevancy": {
-            "bsonType": [
-              "double",
-              "int",
-              "long"
-            ]
+            "bsonType": ["double", "int", "long"]
           },
           "context_recall": {
-            "bsonType": [
-              "double",
-              "int",
-              "long"
-            ]
+            "bsonType": ["double", "int", "long"]
           }
         },
         "additionalProperties": false
       },
       "avg_text_score": {
-        "bsonType": [
-          "double",
-          "int",
-          "long"
-        ]
+        "bsonType": ["double", "int", "long", "null"]
       },
       "avg_image_score": {
-        "bsonType": [
-          "double",
-          "int",
-          "long"
-        ]
+        "bsonType": ["double", "int", "long", "null"]
       },
       "score_global": {
-        "bsonType": [
-          "double",
-          "int",
-          "long"
-        ]
+        "bsonType": ["double", "int", "long", "null"]
       },
       "modelo_eval": {
-        "bsonType": "string"
+        "bsonType": ["string", "null"]
       },
       "fecha": {
         "bsonType": "date"

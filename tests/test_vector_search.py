@@ -160,6 +160,33 @@ class VectorSearchRepositoryTest(unittest.TestCase):
             ImagenEmbeddingBusquedaEntity(None),
         )
 
+    def test_absence_scan_reads_only_chunk_text_in_bounded_pages(self):
+        repository = DocumentoChunkRepository(client=MagicMock())
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.sort.return_value = cursor
+        cursor.skip.return_value = cursor
+        cursor.limit.return_value = cursor
+        cursor.max_time_ms.return_value = cursor
+        cursor.__iter__.return_value = iter([{
+            "_id": 3,
+            "doc_id": "DOC-1",
+            "titulo_seccion": "Frenos",
+            "contenido_chunk": "Contenido",
+        }])
+        repository.collection.find.return_value = cursor
+
+        result = repository.listar_contenido_para_verificacion(limit=100, offset=50)
+
+        repository.collection.find.assert_called_once_with(
+            {},
+            {"_id": 1, "doc_id": 1, "titulo_seccion": 1, "contenido_chunk": 1},
+        )
+        cursor.sort.assert_called_once_with("_id", 1)
+        cursor.skip.assert_called_once_with(50)
+        cursor.limit.assert_called_once_with(100)
+        self.assertEqual(result[0]["contenido_chunk"], "Contenido")
+
 
 class FakeTextEmbedder:
     def embed_texts(self, texts):

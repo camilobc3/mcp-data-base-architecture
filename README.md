@@ -82,7 +82,8 @@ nombres del notebook de clase:
   Los filtros existentes están en `metadata.vehiculo_id`,
   `metadata.mantenimiento_id`, `metadata.estacion_id` y `metadata.tipo_dano`.
 - También se puede crear un índice de texto MongoDB sobre
-  `chunks_documentos.contenido_chunk`. Este no reemplaza el Vector Search.
+  `chunks_documentos.contenido_chunk`, configurado para español. Este no
+  reemplaza el Vector Search.
 
 El esquema actual **no tiene** `metadata.vehiculo_id` en chunks ni los campos
 `metadata.tipo_vehiculo`, `metadata.modo_transporte`, `vigencia`, `fecha`,
@@ -108,16 +109,30 @@ Si la verificación confirma que faltan índices, créalos explícitamente con:
 .\.venv\Scripts\python.exe -B -m scripts.vectorial.gestionar_indices --apply
 ```
 
-El script no reemplaza ni elimina índices existentes. Si encuentra una
-definición vectorial equivalente con otro nombre, informa el nombre para que se
-configure en `.env` en vez de crear un duplicado. Atlas debe mostrar los índices
-Vector Search como `READY`.
+`--apply` crea los índices que faltan, pero no reemplaza índices existentes. Si
+encuentra una definición vectorial equivalente con otro nombre, informa el
+nombre para que se configure en `.env` en vez de crear un duplicado. Atlas debe
+mostrar los índices Vector Search como `READY`.
+
+El índice de texto debe usar `default_language=spanish`. Si la verificación
+informa `LANGUAGE_MISMATCH:english`, reemplaza únicamente ese índice con el
+siguiente comando:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.gestionar_indices --rebuild-spanish-text-index
+```
+
+La operación elimina y recrea solo el índice de texto de
+`chunks_documentos.contenido_chunk`; no elimina ni modifica documentos, chunks o
+índices vectoriales. La búsqueda léxica puede estar temporalmente indisponible
+mientras Atlas reconstruye el índice.
 
 ### Búsqueda híbrida de documentos
 
 La tool de solo lectura `buscar_documentos_hibrida` combina dos recuperaciones
 independientes sobre `chunks_documentos`: MongoDB `$text` encuentra coincidencias
-léxicas en `contenido_chunk`, usando el índice de texto tradicional existente;
+léxicas en `contenido_chunk`, usando el índice tradicional configurado para
+español;
 Vector Search (`$vectorSearch`) encuentra similitud semántica con MiniLM. Ambas
 listas se combinan con Reciprocal Rank Fusion (RRF), deduplicando por `doc_id` y
 `chunk_id`. Así se evitan mezclar directamente puntuaciones con escalas
@@ -126,7 +141,13 @@ de cada motor; `score_hibrido` y las posiciones muestran la fusión.
 
 La búsqueda híbrida no requiere crear otro índice Atlas Search ni cambiar los
 índices vectoriales existentes. Su parte léxica se limita al contenido de los
-chunks, que es el campo cubierto por el índice tradicional actual.
+chunks, que es el campo cubierto por el índice tradicional.
+
+El RAG usa esta recuperación híbrida para ordenar sus chunks de evidencia. Las
+imágenes siguen recuperándose por su búsqueda vectorial existente. Las
+evaluaciones RAG identifican el método como `RAG_HIBRIDA` y conservan el score
+RRF, los scores de cada motor y sus posiciones. Para comparar con resultados
+vectoriales anteriores, inicia un benchmark con un `run_id` nuevo.
 
 El MCP registra estas tools de solo lectura:
 
@@ -184,15 +205,55 @@ HTTPS y ser accesibles por el proveedor.
 Configura `GROQ_API_KEY` y un modelo de Groq con soporte de imágenes en `.env`;
 `GROQ_MODEL` usa `qwen/qwen3.8-27b` como valor inicial. Los documentos e imágenes
 recuperados se envían a Groq, por lo que se deben usar únicamente datos que
-esté permitido compartir con ese proveedor. La tool no guarda automáticamente
-preguntas ni respuestas en MongoDB. La búsqueda de imagen como entrada directa
-no forma parte de esta primera versión.
+esté permitido compartir con ese proveedor. La búsqueda de imagen como entrada
+directa no forma parte de esta primera versión.
 
 Genera la clave en [GroqCloud](https://console.groq.com/keys), guárdala solo en
 el `.env` local y ajusta `GROQ_TIMEOUT_SECONDS` si el proveedor tarda más de lo
 esperado. La tool `responder_pregunta_rag` acepta `pregunta`,
 `limit_documentos` (1–10), `limit_imagenes` (0–3) y opcionalmente
-`estrategia_chunking`.
+`estrategia_chunking`, `modalidad` y `tipo_documento`.
+
+### Registro de consultas y benchmark CP
+
+Las herramientas MCP `consultar_dinamicamente_*`, las búsquedas vectoriales y
+híbridas, y `responder_pregunta_rag` registran cada ejecución en `consultas`,
+incluyendo herramienta, parámetros, estado, duración, cantidad de resultados y
+la evidencia devuelta cuando aplica. Las fallidas también se registran con
+estado `FALLIDA`. En búsquedas por imagen se guarda el tipo de origen, no la ruta
+local ni la URL de entrada.
+
+El archivo `scripts/vectorial/benchmark_cp_cases.json` contiene CP-01..CP-10.
+El ejecutor compara RAG solo textual (sin imágenes) con `sentence_aware` y
+`semantic`, usando el mismo top-k (5), modalidad y tipo de documento por caso.
+Guarda cada resultado en `evaluaciones`: chunks, scores, ranking, respuesta,
+estado de suficiencia de evidencia y `run_id`. No calcula métricas de calidad
+artificiales; `metricas` queda sin valor hasta una evaluación posterior.
+El benchmark CP ejecuta el RAG con recuperación híbrida y guarda sus resultados
+en `evaluaciones`, distinguiéndolos de ejecuciones vectoriales previas por
+`tipo_busqueda`.
+
+Antes de ejecutar, actualiza en MongoDB Atlas los validadores de `consultas` y
+`evaluaciones` usando los archivos `Schema validation rules/Consultas.json` y
+`Schema validation rules/Evaluaciones.json`. El preflight de CP-05 y CP-10
+revisa los documentos originales y detiene el benchmark si encuentra esos
+temas; si ocurre, reemplaza el caso por otro tema ausente antes de ejecutar.
+
+Desde la raíz del proyecto, con `.env` configurado y MongoDB/Atlas accesible:
+
+```powershell
+# Solo revisa el corpus; no escribe consultas ni evaluaciones.
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.ejecutar_benchmark_rag
+
+# Inserta los casos que falten y ejecuta las 20 comparaciones.
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.ejecutar_benchmark_rag --apply
+
+# Si se interrumpe, reutiliza el run_id impreso por la ejecución anterior.
+.\.venv\Scripts\python.exe -B -m scripts.vectorial.ejecutar_benchmark_rag --apply --run-id <run_id>
+```
+
+Los casos existentes no se sobrescriben: si un código CP ya existe con otra
+pregunta o filtros, el ejecutor se detiene y pide resolver la discrepancia.
 
 ### Reporte operativo CU-17
 

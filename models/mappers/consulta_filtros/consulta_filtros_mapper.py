@@ -6,11 +6,19 @@ from models.entity.embebidos.consulta_filtros import ConsultaFiltros
 class ConsultaFiltrosMapper:
     @staticmethod
     def toEntity(dto: ConsultaFiltrosEntradaDTO) -> ConsultaFiltros:
-        return ConsultaFiltros(tipo_vehiculo=dto.tipo_vehiculo)
+        return ConsultaFiltros(
+            tipo_vehiculo=dto.tipo_vehiculo,
+            modalidad=dto.modalidad,
+            tipo_documento=dto.tipo_documento,
+        )
 
     @staticmethod
     def toResponseDTO(entity: ConsultaFiltros) -> ConsultaFiltrosSalidaDTO:
-        return ConsultaFiltrosSalidaDTO(tipo_vehiculo=entity.tipo_vehiculo)
+        return ConsultaFiltrosSalidaDTO(
+            tipo_vehiculo=entity.tipo_vehiculo,
+            modalidad=entity.modalidad,
+            tipo_documento=entity.tipo_documento,
+        )
 
     @staticmethod
     def toResponseDTOList(entities: list[ConsultaFiltros]) -> list[ConsultaFiltrosSalidaDTO]:

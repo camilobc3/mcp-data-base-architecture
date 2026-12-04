@@ -197,6 +197,8 @@ class MCPControllersTest(unittest.TestCase):
                 "limit_documentos",
                 "limit_imagenes",
                 "estrategia_chunking",
+                "modalidad",
+                "tipo_documento",
             },
         )
 

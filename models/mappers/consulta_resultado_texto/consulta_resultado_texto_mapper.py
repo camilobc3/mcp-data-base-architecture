@@ -16,6 +16,11 @@ class ConsultaResultadoTextoMapper:
             score_similitud=dto.score_similitud,
             chunk_ref=ConsultaChunkRefMapper.toEntity(dto.chunk_ref, documento=documento),
             contenido_chunk=dto.contenido_chunk,
+            score_vectorial=dto.score_vectorial,
+            posicion_vectorial=dto.posicion_vectorial,
+            score_textual=dto.score_textual,
+            posicion_textual=dto.posicion_textual,
+            score_hibrido=dto.score_hibrido,
         )
 
     @staticmethod
@@ -26,6 +31,11 @@ class ConsultaResultadoTextoMapper:
             score_similitud=entity.score_similitud,
             chunk_ref=ConsultaChunkRefMapper.toResponseDTO(entity.chunk_ref),
             contenido_chunk=entity.contenido_chunk,
+            score_vectorial=entity.score_vectorial,
+            posicion_vectorial=entity.posicion_vectorial,
+            score_textual=entity.score_textual,
+            posicion_textual=entity.posicion_textual,
+            score_hibrido=entity.score_hibrido,
         )
 
     @staticmethod

@@ -24,7 +24,11 @@ class ConsultaMapper:
             imagen_origen=dto.imagen_origen,
             fecha=dto.fecha,
             filtros=ConsultaFiltrosMapper.toEntity(dto.filtros),
-            caso_prueba=ConsultaCasoPruebaMapper.toEntity(dto.caso_prueba),
+            caso_prueba=(
+                ConsultaCasoPruebaMapper.toEntity(dto.caso_prueba)
+                if dto.caso_prueba is not None
+                else None
+            ),
             ejecuciones=[
                 ConsultaEjecucionMapper.toEntity(
                     ejecucion,
@@ -33,6 +37,13 @@ class ConsultaMapper:
                 )
                 for ejecucion in dto.ejecuciones
             ],
+            origen=dto.origen,
+            herramienta=dto.herramienta,
+            parametros=dto.parametros,
+            consulta_generada=dto.consulta_generada,
+            total_resultados=dto.total_resultados,
+            duracion_ms=dto.duracion_ms,
+            estado=dto.estado,
         )
 
     @staticmethod
@@ -46,8 +57,19 @@ class ConsultaMapper:
             imagen_origen=entity.imagen_origen,
             fecha=entity.fecha,
             filtros=ConsultaFiltrosMapper.toResponseDTO(entity.filtros),
-            caso_prueba=ConsultaCasoPruebaMapper.toResponseDTO(entity.caso_prueba),
+            caso_prueba=(
+                ConsultaCasoPruebaMapper.toResponseDTO(entity.caso_prueba)
+                if entity.caso_prueba is not None
+                else None
+            ),
             ejecuciones=ConsultaEjecucionMapper.toResponseDTOList(entity.ejecuciones),
+            origen=entity.origen,
+            herramienta=entity.herramienta,
+            parametros=entity.parametros,
+            consulta_generada=entity.consulta_generada,
+            total_resultados=entity.total_resultados,
+            duracion_ms=entity.duracion_ms,
+            estado=entity.estado,
         )
 
     @staticmethod

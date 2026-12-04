@@ -278,7 +278,7 @@ class DynamicMCPTest(unittest.IsolatedAsyncioTestCase):
         service = self.orchestrator.consulta_dinamica_service
         with patch.object(service.generador, "generar", return_value='{"coleccion":"recargas","operacion":"find"}') as generate, patch.object(
             service.repository, "query", return_value=[{"monto": 123.0}]
-        ) as query:
+        ) as query, patch.object(self.orchestrator.consulta_registro_service, "registrar"):
             response = await self.client.call_tool("consultar_dinamicamente_usuario", {
                 "dto": {"consulta": "Lista recargas"}
             })

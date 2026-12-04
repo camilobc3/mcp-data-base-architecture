@@ -17,7 +17,7 @@ from models.dto.consulta_dinamica_salida_dto import ConsultaDinamicaSalidaDTO
 @manejar_errores_mcp
 def consultar_dinamicamente_turno(dto: ConsultaDinamicaEntradaDTO) -> ConsultaDinamicaSalidaDTO:
     """Consulta global en lenguaje natural mediante Gemini; maximo 100 documentos."""
-    return consulta_dinamica_service.consultar(dto)
+    return consulta_dinamica_service.consultar(dto, herramienta="consultar_dinamicamente_turno")
 
 turno_service = TurnoService()
 

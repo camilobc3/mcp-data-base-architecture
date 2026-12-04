@@ -123,16 +123,49 @@ class VectorIndexManagementTest(unittest.TestCase):
         collection.create_index.assert_not_called()
         self.assertEqual(_text_index_status(collection, apply=True), "READY")
         collection.create_index.assert_called_once_with(
-            [("contenido_chunk", "text")], name="contenido_chunk_text"
+            [("contenido_chunk", "text")],
+            name="contenido_chunk_text",
+            default_language="spanish",
+            language_override="language",
         )
 
         collection.index_information.return_value = {
             "contenido_chunk_text": {
                 "key": [("_fts", "text"), ("_ftsx", 1)],
                 "weights": {"contenido_chunk": 1},
+                "default_language": "spanish",
             }
         }
         self.assertEqual(_text_index_status(collection, apply=False), "READY")
+
+    def test_english_text_index_requires_explicit_spanish_rebuild(self):
+        collection = MagicMock()
+        collection.index_information.return_value = {
+            "contenido_chunk_text": {
+                "key": [("_fts", "text"), ("_ftsx", 1)],
+                "weights": {"contenido_chunk": 1},
+                "default_language": "english",
+                "language_override": "language",
+            }
+        }
+
+        self.assertEqual(
+            _text_index_status(collection, apply=False),
+            "LANGUAGE_MISMATCH:english",
+        )
+        collection.drop_index.assert_not_called()
+
+        self.assertEqual(
+            _text_index_status(collection, apply=False, rebuild=True),
+            "READY",
+        )
+        collection.drop_index.assert_called_once_with("contenido_chunk_text")
+        collection.create_index.assert_called_once_with(
+            [("contenido_chunk", "text")],
+            name="contenido_chunk_text",
+            default_language="spanish",
+            language_override="language",
+        )
 
     def test_traditional_index_check_requires_exact_current_key_definition(self):
         collection = MagicMock()

@@ -1,4 +1,7 @@
+from time import perf_counter
+
 from business.generador_consulta import GeneradorConsulta
+from business.consulta_registro_service import ConsultaRegistroService
 from data.repository import Repository
 from models.dto.consulta_dinamica_entrada_dto import ConsultaDinamicaEntradaDTO
 from models.dto.consulta_dinamica_salida_dto import ConsultaDinamicaSalidaDTO
@@ -130,12 +133,19 @@ tipos:
   Consulta:
     _id: int
     tipo_consulta: str
-    texto_pregunta: str
+    texto_pregunta: str | null
     imagen_origen: str | null
     fecha: datetime
     filtros: ConsultaFiltros
-    caso_prueba: CasoPrueba
+    caso_prueba: CasoPrueba | null
     ejecuciones: Ejecucion[]
+    origen: str
+    herramienta: str | null
+    parametros: object | null
+    consulta_generada: str | null
+    total_resultados: int | null
+    duracion_ms: int | null
+    estado: str
   DocumentoOriginal:
     _id: int
     doc_id: str
@@ -175,13 +185,19 @@ tipos:
   Evaluacion:
     _id: int
     consulta_id: int
-    estrategia_chunking: str
-    metricas: Metricas
-    avg_text_score: float
-    avg_image_score: float
-    score_global: float
-    modelo_eval: str
+    estrategia_chunking: str | null
     fecha: datetime
+    tipo_busqueda: str
+    run_id: str | null
+    resultados: (ResultadoTexto | ResultadoImagen)[]
+    respuesta_generada: str | null
+    evidencia_suficiente: bool | null
+    modelo_respuesta: str | null
+    metricas: Metricas | null
+    avg_text_score: float | null
+    avg_image_score: float | null
+    score_global: float | null
+    modelo_eval: str | null
   Ubicacion:
     latitud: float
     longitud: float
@@ -254,10 +270,16 @@ tipos:
     cantidad: int
     costo_unitario: float
   ConsultaFiltros:
-    tipo_vehiculo: str
+    tipo_vehiculo: str | null
+    modalidad: str | null
+    tipo_documento: str | null
   CasoPrueba:
     codigo: str
-    ground_truth: str
+    ground_truth: str | null
+    caso_uso: str | null
+    involucra: str[]
+    criterio_evaluacion: str | null
+    comportamiento_esperado: str | null
   Ejecucion:
     estrategia_chunking: str
     top_k_text: int
@@ -270,6 +292,11 @@ tipos:
     score_similitud: float
     chunk_ref: ChunkRef
     contenido_chunk: str
+    score_vectorial: float | null
+    posicion_vectorial: int | null
+    score_textual: float | null
+    posicion_textual: int | null
+    score_hibrido: float | null
   ResultadoImagen:
     tipo_resultado: IMAGEN
     ranking: int
@@ -301,12 +328,49 @@ notas:
   variantes: Vehiculo.tipo_vehiculo selecciona BUS o METRO o CABLE_AEREO.
 """
 
-    def __init__(self, generador: GeneradorConsulta, repository: Repository) -> None:
+    def __init__(
+        self,
+        generador: GeneradorConsulta,
+        repository: Repository,
+        consulta_registro: ConsultaRegistroService | None = None,
+    ) -> None:
         self.generador = generador
         self.repository = repository
+        self.consulta_registro = consulta_registro
 
-    def consultar(self, dto: ConsultaDinamicaEntradaDTO) -> ConsultaDinamicaSalidaDTO:
-        consulta = self.generador.generar(dto.consulta, self.DATABASE_TOON)
-        # Todas las tools dinamicas devuelven como maximo 100 documentos.
-        resultados = self.repository.query(consulta, limit=100, dinamica=True)
+    def consultar(
+        self,
+        dto: ConsultaDinamicaEntradaDTO,
+        *,
+        herramienta: str = "consulta_dinamica",
+    ) -> ConsultaDinamicaSalidaDTO:
+        inicio = perf_counter()
+        consulta: str | None = None
+        try:
+            consulta = self.generador.generar(dto.consulta, self.DATABASE_TOON)
+            # Todas las tools dinamicas devuelven como maximo 100 documentos.
+            resultados = self.repository.query(consulta, limit=100, dinamica=True)
+        except Exception:
+            if self.consulta_registro is not None:
+                self.consulta_registro.registrar(
+                    tipo_consulta="MONGO_DINAMICA",
+                    herramienta=herramienta,
+                    texto_pregunta=dto.consulta,
+                    parametros={"consulta": dto.consulta},
+                    consulta_generada=consulta,
+                    duracion_ms=round((perf_counter() - inicio) * 1000),
+                    estado="FALLIDA",
+                )
+            raise
+
+        if self.consulta_registro is not None:
+            self.consulta_registro.registrar(
+                tipo_consulta="MONGO_DINAMICA",
+                herramienta=herramienta,
+                texto_pregunta=dto.consulta,
+                parametros={"consulta": dto.consulta},
+                consulta_generada=consulta,
+                total_resultados=len(resultados),
+                duracion_ms=round((perf_counter() - inicio) * 1000),
+            )
         return ConsultaDinamicaSalidaDTO(resultados=resultados, total=len(resultados))

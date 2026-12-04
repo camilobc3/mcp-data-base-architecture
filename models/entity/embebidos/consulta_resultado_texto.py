@@ -11,3 +11,8 @@ class ConsultaResultadoTexto:
     score_similitud: float
     chunk_ref: ConsultaChunkRef
     contenido_chunk: str
+    score_vectorial: float | None = None
+    posicion_vectorial: int | None = None
+    score_textual: float | None = None
+    posicion_textual: int | None = None
+    score_hibrido: float | None = None

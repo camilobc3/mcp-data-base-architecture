@@ -137,6 +137,19 @@ class EntityExamplesTest(unittest.TestCase):
         }
         self.assertTrue(chunk_doc_ids <= original_doc_ids)
 
+    def test_consulta_and_evaluacion_schemas_match_entity_fields(self):
+        for name in ("Consultas", "Evaluaciones"):
+            entity = ENTITIES[name]
+            schema_path = EXAMPLES.parent / "Schema validation rules" / f"{name}.json"
+            with schema_path.open(encoding="utf-8-sig") as source:
+                schema = json.load(source)["$jsonSchema"]
+            with self.subTest(schema=name):
+                self.assertEqual(
+                    set(schema["properties"]),
+                    {field.name for field in fields(entity)},
+                )
+                self.assertTrue(set(schema["required"]) <= set(schema["properties"]))
+
 
 if __name__ == "__main__":
     unittest.main()
